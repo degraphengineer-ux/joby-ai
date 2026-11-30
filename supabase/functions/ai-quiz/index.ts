@@ -67,7 +67,7 @@ type QuizResult = {
 }
 
 class QuizProviderError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly retryable = false) {
     super(message)
     this.name = 'QuizProviderError'
   }
@@ -175,14 +175,22 @@ async function generateQuestions(
     throw new QuizProviderError(
       timedOut ? 'Quiz generation timed out. Please try again.' : 'The AI provider could not be reached. Please retry later.',
       timedOut ? 504 : 503,
+      true,
     )
   } finally {
     clearTimeout(timeout)
   }
   if (!response.ok) {
-    if (response.status === 429) throw new QuizProviderError('The AI provider is at capacity. Please retry shortly.', 503)
+    if (response.status === 429) throw new QuizProviderError('The AI provider is at capacity. Please retry shortly.', 503, true)
     if (response.status === 401 || response.status === 403) throw new QuizProviderError('AI provider access is not configured correctly. Please contact the administrator.', 503)
-    throw new QuizProviderError('The AI provider could not generate a quiz. Please retry later.', response.status >= 500 ? 503 : 502)
+    console.error('AI quiz provider returned a non-success response', { status: response.status })
+    if (response.status === 404) {
+      throw new QuizProviderError('The configured AI model is unavailable. Please contact the administrator.', 503)
+    }
+    if (response.status >= 500) {
+      throw new QuizProviderError('The AI provider could not generate a quiz. Please retry later.', 503, true)
+    }
+    throw new QuizProviderError('The AI provider could not generate a quiz. Please retry later.', 502)
   }
 
   let payload: unknown
@@ -224,6 +232,22 @@ async function generateQuestions(
 
 function publicQuestions(questions: Question[]) {
   return questions.map(({ id, question, options }) => ({ id, question, options }))
+}
+
+async function generateQuestionsWithRetry(
+  skill: { name: string; category: string | null; self_reported_level: string | null },
+  difficulty: 'beginner' | 'intermediate' | 'advanced',
+  previouslyAsked: string[],
+  apiKey: string,
+  model: string,
+): Promise<Question[] | null> {
+  try {
+    return await generateQuestions(skill, difficulty, previouslyAsked, apiKey, model)
+  } catch (error) {
+    if (!(error instanceof QuizProviderError) || !error.retryable) throw error
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    return generateQuestions(skill, difficulty, previouslyAsked, apiKey, model)
+  }
 }
 
 Deno.serve(async (request: Request) => {
@@ -397,7 +421,7 @@ Deno.serve(async (request: Request) => {
 
   let questions: Question[] | null
   try {
-    questions = await generateQuestions(
+    questions = await generateQuestionsWithRetry(
       { name: skill.name, category: skill.category, self_reported_level: skill.self_reported_level },
       parsed.data.difficulty,
       previousQuestionText,
@@ -405,7 +429,7 @@ Deno.serve(async (request: Request) => {
       model,
     )
     if (!questions) {
-      questions = await generateQuestions(
+      questions = await generateQuestionsWithRetry(
         { name: skill.name, category: skill.category, self_reported_level: skill.self_reported_level },
         parsed.data.difficulty,
         previousQuestionText,
