@@ -12,7 +12,39 @@ insert into two_user_test_context values
   ('user_a', :'test_user_a_id'::uuid),
   ('user_b', :'test_user_b_id'::uuid);
 
+create temporary table assessment_test_context (
+  key text primary key,
+  value uuid not null
+);
+
+insert into assessment_test_context values ('owner_assessment', gen_random_uuid());
+
+insert into public.assessments (
+  id,
+  title,
+  category,
+  description,
+  instructions,
+  expected_deliverable,
+  rubric,
+  difficulty,
+  is_active,
+  owner_user_id
+)
+select
+  (select value from assessment_test_context where key = 'owner_assessment'),
+  'Private assessment for RLS test',
+  'test',
+  'Private assessment fixture.',
+  'Complete the test task.',
+  'A written test submission.',
+  '{}'::jsonb,
+  'beginner',
+  true,
+  (select value from two_user_test_context where key = 'user_a');
+
 grant select on two_user_test_context to authenticated;
+grant select on assessment_test_context to authenticated;
 
 set local role authenticated;
 
@@ -23,9 +55,11 @@ declare
   skill_a uuid;
   evidence_a uuid;
   skill_b uuid;
+  assessment_a uuid;
 begin
   select value into user_a from two_user_test_context where key = 'user_a';
   select value into user_b from two_user_test_context where key = 'user_b';
+  select value into assessment_a from assessment_test_context where key = 'owner_assessment';
 
   perform set_config('request.jwt.claim.sub', user_a::text, true);
   perform set_config(
@@ -99,6 +133,22 @@ begin
     raise exception 'User B unexpectedly read User A evidence';
   end;
 
+  if exists (
+    select 1 from public.assessments
+    where id = assessment_a
+  ) then
+    raise exception 'User B unexpectedly read User A private assessment';
+  end;
+
+  begin
+    insert into public.assessment_attempts (assessment_id, user_id)
+    values (assessment_a, user_b);
+    raise exception 'User B unexpectedly started User A private assessment';
+  exception
+    when insufficient_privilege or check_violation then
+      null;
+  end;
+
   update public.profiles
   set display_name = 'Unauthorized change'
   where id = user_a;
@@ -166,6 +216,15 @@ begin
   ) then
     raise exception 'User A could not read their own evidence';
   end;
+  if not exists (
+    select 1 from public.assessments
+    where id = assessment_a
+  ) then
+    raise exception 'User A could not read their own private assessment';
+  end if;
+
+  insert into public.assessment_attempts (assessment_id, user_id)
+  values (assessment_a, user_a);
 end;
 $$;
 

@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 export type AiPermissions = {
   profileContext: boolean
   quizSkillContext: boolean
+  assessmentCreationSkillContext: boolean
   assessmentSkillContext: boolean
   publicUrlAnalysis: boolean
 }
@@ -10,6 +11,7 @@ export type AiPermissions = {
 const defaultPermissions: AiPermissions = {
   profileContext: false,
   quizSkillContext: false,
+  assessmentCreationSkillContext: false,
   assessmentSkillContext: false,
   publicUrlAnalysis: false,
 }
@@ -24,6 +26,7 @@ export function readAiPermissions(metadata: unknown): AiPermissions {
   return {
     profileContext: 'profile_context' in permissions && permissions.profile_context === true,
     quizSkillContext: 'quiz_skill_context' in permissions && permissions.quiz_skill_context === true,
+    assessmentCreationSkillContext: 'assessment_creation_skill_context' in permissions && permissions.assessment_creation_skill_context === true,
     assessmentSkillContext: 'assessment_skill_context' in permissions && permissions.assessment_skill_context === true,
     publicUrlAnalysis: 'public_url_analysis' in permissions && permissions.public_url_analysis === true,
   }
@@ -36,6 +39,7 @@ export async function saveAiPermissions(permissions: AiPermissions): Promise<voi
       joby_ai_permissions: {
         profile_context: permissions.profileContext,
         quiz_skill_context: permissions.quizSkillContext,
+        assessment_creation_skill_context: permissions.assessmentCreationSkillContext,
         assessment_skill_context: permissions.assessmentSkillContext,
         public_url_analysis: permissions.publicUrlAnalysis,
       },

@@ -295,6 +295,7 @@ export function SettingsPage() {
                 {([
                   ['profileContext', 'Personalize Joby AI chat', 'Share your profile role, experience, and registered skills with the AI provider when you chat.'],
                   ['quizSkillContext', 'Generate skill-based AI quizzes', 'Share the selected skill name, category, and self-reported level with the AI provider to create quizzes.'],
+                  ['assessmentCreationSkillContext', 'Create skill-based assessments', 'Share the selected skill name, category, description, and self-reported level with the AI provider to create a practical assessment.'],
                   ['assessmentSkillContext', 'Personalize assessment feedback', 'Let the assessment evaluator use your registered skills and self-reported levels when reviewing your submission.'],
                   ['publicUrlAnalysis', 'Analyze public web pages', 'Let Joby AI use the AI provider’s URL context to inspect public HTTPS pages you submit. Private, login-protected, and unsupported pages cannot be analyzed.'],
                 ] as const).map(([permission, title, description]) => (

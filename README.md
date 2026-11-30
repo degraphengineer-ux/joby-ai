@@ -23,7 +23,7 @@ Joby AI gives candidates tools to:
 - Record skills, proficiency, and relevant experience.
 - Attach evidence such as project links, GitHub links, text samples, and documents.
 - Get AI-assisted skill suggestions from provided material, then review and approve each suggestion themselves.
-- Complete practical assessments with structured rubrics and server-calculated scores.
+- Create practical assessments from registered skills and complete them with structured rubrics and server-calculated scores.
 - Build a Skills Passport that brings together skills, evidence, credentials, experience, and assessment results.
 - Share selected Passport sections through revocable links, with optional expiry and QR codes.
 - Compare their skills with available sample career roles and discover learning resources for identified gaps.

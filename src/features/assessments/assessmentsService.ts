@@ -7,6 +7,7 @@ import {
   type Assessment,
   type AssessmentAttempt,
   type AssessmentSubmission,
+  generatedAssessmentSchema,
 } from './assessmentSchema'
 
 const assessmentColumns =
@@ -53,6 +54,49 @@ export async function listActiveAssessments(): Promise<Assessment[]> {
 
   if (error) throw error
   return (data ?? []).map(parseAssessment)
+}
+
+export async function generateSkillAssessment(
+  skillId: string,
+  difficulty: Assessment['difficulty'],
+): Promise<Assessment> {
+  const { data, error } = await getClient().functions.invoke('create-skill-assessment', {
+    body: {
+      skill_id: skillId,
+      difficulty,
+      consent_to_ai_processing: true,
+    },
+  })
+
+  if (error) {
+    const context = 'context' in error ? error.context : null
+    if (context instanceof Response) {
+      let payload: unknown
+      try {
+        payload = await context.clone().json()
+      } catch {
+        payload = null
+      }
+      if (typeof payload === 'object' && payload !== null && 'error' in payload && typeof payload.error === 'string') {
+        throw new Error(payload.error)
+      }
+    }
+    throw new Error(error.message || 'The skill assessment service could not be reached.')
+  }
+
+  const parsed = assessmentSchema.safeParse(data)
+  if (!parsed.success) throw new Error('The skill assessment service returned an invalid assessment.')
+  const generated = generatedAssessmentSchema.safeParse({
+    title: parsed.data.title,
+    category: parsed.data.category,
+    description: parsed.data.description,
+    instructions: parsed.data.instructions,
+    expected_deliverable: parsed.data.expected_deliverable,
+    difficulty: parsed.data.difficulty,
+    rubric: parsed.data.rubric,
+  })
+  if (!generated.success) throw new Error('The skill assessment service returned an invalid rubric.')
+  return parsed.data
 }
 
 export async function getActiveAssessment(assessmentId: string): Promise<Assessment | null> {

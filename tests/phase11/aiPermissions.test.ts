@@ -7,6 +7,7 @@ describe('Joby AI privacy permissions', () => {
     expect(readAiPermissions(null)).toEqual({
       profileContext: false,
       quizSkillContext: false,
+      assessmentCreationSkillContext: false,
       assessmentSkillContext: false,
       publicUrlAnalysis: false,
     })
@@ -14,11 +15,13 @@ describe('Joby AI privacy permissions', () => {
       joby_ai_permissions: {
         profile_context: true,
         quiz_skill_context: 'yes',
+        assessment_creation_skill_context: true,
         assessment_skill_context: true,
       },
     })).toEqual({
       profileContext: true,
       quizSkillContext: false,
+      assessmentCreationSkillContext: true,
       assessmentSkillContext: true,
       publicUrlAnalysis: false,
     })

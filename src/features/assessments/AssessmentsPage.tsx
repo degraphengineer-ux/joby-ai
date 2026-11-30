@@ -12,6 +12,7 @@ import { displayDatabaseError } from '../../lib/displayErrors'
 import type { Assessment } from './assessmentSchema'
 import { listActiveAssessments } from './assessmentsService'
 import { AIQuizSection } from './AIQuizSection'
+import { SkillAssessmentCreator } from './SkillAssessmentCreator'
 
 export function AssessmentsPage() {
   const [assessments, setAssessments] = useState<Assessment[]>([])
@@ -55,8 +56,9 @@ export function AssessmentsPage() {
     <PageContainer className="py-8 sm:py-12">
       <PageHeading
         title="Practical assessments"
-        description="Explore structured tasks by difficulty. Each rubric is fixed; results and personalized feedback are saved to your account."
+        description="Create a practical assessment from one of your skills or explore published tasks. Each rubric is fixed; results and personalized feedback are saved to your account."
       />
+      <SkillAssessmentCreator />
       <AIQuizSection />
       {isLoading ? (
         <LoadingState label="Loading active assessments..." />

@@ -37,6 +37,38 @@ export const assessmentSchema = z.object({
   is_active: z.boolean(),
 })
 
+export const generatedAssessmentSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  category: z.string().trim().min(1).max(100),
+  description: z.string().trim().min(1).max(500),
+  instructions: z.string().trim().min(1).max(3000),
+  expected_deliverable: z.string().trim().min(1).max(500),
+  difficulty: assessmentDifficultySchema,
+  rubric: z.object({
+    dimensions: z.array(z.object({
+      criterion: z.string().trim().min(1).max(120),
+      max_score: z.literal(4),
+      description: z.string().trim().min(1).max(1000),
+    }).strict()).min(3).max(8),
+    score_range: z.object({
+      minimum: z.literal(0),
+      maximum: z.literal(4),
+    }).strict(),
+    total_max_score: z.number().int().positive(),
+    method_label: z.literal('AI-assisted assessment'),
+    limitations: z.string().trim().min(1),
+  }).strict(),
+}).strict().superRefine((assessment, context) => {
+  const criteria = assessment.rubric.dimensions.map(({ criterion }) => criterion.toLowerCase())
+  if (new Set(criteria).size !== criteria.length) {
+    context.addIssue({ code: 'custom', path: ['rubric', 'dimensions'], message: 'Rubric criteria must be unique.' })
+  }
+  const expectedTotal = assessment.rubric.dimensions.length * 4
+  if (assessment.rubric.total_max_score !== expectedTotal) {
+    context.addIssue({ code: 'custom', path: ['rubric', 'total_max_score'], message: 'The rubric total must match its criteria.' })
+  }
+})
+
 export const assessmentAttemptSchema = z.object({
   id: z.string().uuid(),
   assessment_id: z.string().uuid(),
