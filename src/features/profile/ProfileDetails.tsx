@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Check, LoaderCircle, Pencil, Save, X } from '../../components/ui/icons'
 import { Button } from '../../components/ui/Button'
-import { ErrorState, LoadingState, Toast } from '../../components/ui/Feedback'
+import { ErrorState, LoadingState } from '../../components/ui/Feedback'
+import { useNotification } from '../../components/ui/NotificationContext'
 import { ProfileFields } from './ProfileFields'
 import { emptyProfile, profileSchema, type ProfileInput } from './profileSchema'
 import { getProfile, saveProfile } from './profileService'
@@ -40,6 +41,7 @@ const profileFields: { key: keyof Omit<ProfileInput, 'years_experience'>; label:
 
 export function ProfileDetails() {
   const { user } = useAuth()
+  const notify = useNotification()
   const [savedProfile, setSavedProfile] = useState<ProfileInput>(emptyProfile())
   const [draft, setDraft] = useState<ProfileInput>(emptyProfile())
   const [errors, setErrors] = useState<Partial<Record<keyof ProfileInput, string>>>({})
@@ -49,7 +51,6 @@ export function ProfileDetails() {
   const [hasSavedProfile, setHasSavedProfile] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
 
   const loadProfile = async () => {
     if (!user) return
@@ -93,7 +94,6 @@ export function ProfileDetails() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setSaveError(null)
-    setSuccess(null)
     const result = profileSchema.safeParse(draft)
     if (!result.success) {
       setErrors(validationErrors(result.error))
@@ -109,7 +109,7 @@ export function ProfileDetails() {
       setDraft(values)
       setHasSavedProfile(true)
       setIsEditing(false)
-      setSuccess('Your profile changes have been saved.')
+      notify('Your profile changes have been saved.')
     } catch (cause) {
       setSaveError(displayDatabaseError(cause))
     } finally {
@@ -121,7 +121,6 @@ export function ProfileDetails() {
     setDraft(savedProfile)
     setErrors({})
     setSaveError(null)
-    setSuccess(null)
     setIsEditing(true)
   }
 
@@ -165,7 +164,6 @@ export function ProfileDetails() {
 
   return (
     <div>
-      {success && <div className="mb-5"><Toast>{success}</Toast></div>}
       <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {profileFields.map(({ key, label }) => (
           <div key={key} className={key === 'bio' ? 'sm:col-span-2' : undefined}>

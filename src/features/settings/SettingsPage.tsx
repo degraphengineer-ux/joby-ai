@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, KeyRound, LoaderCircle, LogOut, ShieldCheck, UserRound } from '../../components/ui/icons'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { ErrorState, LoadingState, Toast } from '../../components/ui/Feedback'
+import { ErrorState, LoadingState } from '../../components/ui/Feedback'
+import { useNotification } from '../../components/ui/NotificationContext'
 import { Input } from '../../components/ui/Input'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeading } from '../../components/layout/PageHeading'
@@ -30,11 +31,11 @@ const emptyPassword = (): PasswordDraft => ({ password: '', confirmation: '' })
 
 export function SettingsPage() {
   const { user, signOut } = useAuth()
+  const notify = useNotification()
   const navigate = useNavigate()
   const [passwordDraft, setPasswordDraft] = useState<PasswordDraft>(emptyPassword())
   const [passwordErrors, setPasswordErrors] = useState<Partial<Record<keyof PasswordDraft, string>>>({})
   const [passwordError, setPasswordError] = useState<string | null>(null)
-  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null)
   const [isSavingPassword, setIsSavingPassword] = useState(false)
   const [isEditingPassword, setIsEditingPassword] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
@@ -42,11 +43,9 @@ export function SettingsPage() {
   const [isLoadingPrivacy, setIsLoadingPrivacy] = useState(true)
   const [isSavingPrivacy, setIsSavingPrivacy] = useState(false)
   const [privacyError, setPrivacyError] = useState<string | null>(null)
-  const [privacySuccess, setPrivacySuccess] = useState<string | null>(null)
   const [aiPermissions, setAiPermissions] = useState<AiPermissions | null>(null)
   const [savingAiPermission, setSavingAiPermission] = useState<keyof AiPermissions | null>(null)
   const [aiPermissionError, setAiPermissionError] = useState<string | null>(null)
-  const [aiPermissionSuccess, setAiPermissionSuccess] = useState<string | null>(null)
   const [signOutError, setSignOutError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -99,11 +98,10 @@ export function SettingsPage() {
     if (!user || isPublic === null) return
     setIsSavingPrivacy(true)
     setPrivacyError(null)
-    setPrivacySuccess(null)
     try {
       const sharing = await setPassportSharing(user.id, nextValue)
       setIsPublic(sharing.is_public)
-      setPrivacySuccess(sharing.is_public
+      notify(sharing.is_public
         ? 'Public sharing is on. Choose which evidence summaries to include from your Skills Passport.'
         : 'Public sharing is off. Your public passport link has been revoked.')
     } catch (cause) {
@@ -118,11 +116,10 @@ export function SettingsPage() {
     const updatedPermissions = { ...aiPermissions, [permission]: enabled }
     setSavingAiPermission(permission)
     setAiPermissionError(null)
-    setAiPermissionSuccess(null)
     try {
       await saveAiPermissions(updatedPermissions)
       setAiPermissions(updatedPermissions)
-      setAiPermissionSuccess('Your AI privacy preferences have been saved.')
+      notify('Your AI privacy preferences have been saved.')
     } catch (cause) {
       setAiPermissionError(displayDatabaseError(cause))
     } finally {
@@ -133,7 +130,6 @@ export function SettingsPage() {
   const handlePasswordSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setPasswordError(null)
-    setPasswordSuccess(null)
     setPasswordErrors({})
     const result = passwordSchema.safeParse(passwordDraft)
     if (!result.success) {
@@ -154,7 +150,7 @@ export function SettingsPage() {
       const { error } = await supabase.auth.updateUser({ password: result.data.password })
       if (error) throw error
       setPasswordDraft(emptyPassword())
-      setPasswordSuccess('Your password has been updated.')
+      notify('Your password has been updated.')
       setIsEditingPassword(false)
     } catch (cause) {
       setPasswordError(displayDatabaseError(cause))
@@ -213,7 +209,6 @@ export function SettingsPage() {
                 Choose a new password for your account. Use at least 8 characters.
               </p>
               {passwordError && <div className="mt-4"><ErrorState>{passwordError}</ErrorState></div>}
-              {passwordSuccess && <div className="mt-4"><Toast>{passwordSuccess}</Toast></div>}
               {isEditingPassword ? (
                 <form className="mt-5 max-w-xl space-y-4" onSubmit={handlePasswordSubmit} noValidate>
                   <div>
@@ -251,7 +246,6 @@ export function SettingsPage() {
                         setPasswordDraft(emptyPassword())
                         setPasswordErrors({})
                         setPasswordError(null)
-                        setPasswordSuccess(null)
                         setIsEditingPassword(false)
                       }}
                     >
@@ -269,7 +263,6 @@ export function SettingsPage() {
                   variant="secondary"
                   onClick={() => {
                     setPasswordError(null)
-                    setPasswordSuccess(null)
                     setIsEditingPassword(true)
                   }}
                 >
@@ -317,7 +310,6 @@ export function SettingsPage() {
                 Messages, assessment submissions, and page URLs are sent to the configured AI provider only when you use those features. Retrieved page content is treated as untrusted input.
               </p>
               {aiPermissionError && <div className="mt-4"><ErrorState>{aiPermissionError}</ErrorState></div>}
-              {aiPermissionSuccess && <div className="mt-4"><Toast>{aiPermissionSuccess}</Toast></div>}
               {isLoadingPrivacy ? (
                 <div className="mt-4"><LoadingState label="Loading your sharing settings..." /></div>
               ) : privacyError ? (
@@ -343,7 +335,6 @@ export function SettingsPage() {
                   />
                 </div>
               ) : null}
-              {privacySuccess && <div className="mt-4"><Toast>{privacySuccess}</Toast></div>}
               {isPublic && !privacyError && (
                 <Link to="/passport" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-700 hover:text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal">
                   <Eye size={16} aria-hidden="true" />

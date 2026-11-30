@@ -30,6 +30,7 @@ import {
   RiFileTextFill,
   RiGlobalLine,
   RiHistoryLine,
+  RiInformationLine,
   RiKey2Line,
   RiLoader4Line,
   RiLayoutRight2Fill,
@@ -89,6 +90,7 @@ export const FileText = RiFileTextLine
 export const Globe2 = RiGlobalLine
 export const KeyRound = RiKey2Line
 export const Layers3 = RiStackLine
+export const Info = RiInformationLine
 export const LayoutDashboard = RiDashboardLine
 export const LoaderCircle = RiLoader4Line
 export const LayoutLeftFilled = RiLayoutLeft2Fill

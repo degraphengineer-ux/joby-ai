@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import type { ZodError } from 'zod'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { ErrorState, SuccessState } from '../../components/ui/Feedback'
+import { ErrorState } from '../../components/ui/Feedback'
+import { useNotification } from '../../components/ui/NotificationContext'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeading } from '../../components/layout/PageHeading'
 import { displayDatabaseError } from '../../lib/displayErrors'
@@ -33,6 +34,7 @@ function profileFieldErrors(error: ZodError<ProfileInput>) {
 
 export function OnboardingPage() {
   const { user } = useAuth()
+  const notify = useNotification()
   const navigate = useNavigate()
   const [draft, setDraft] = useState<ProfileInput>(
     emptyProfile(user?.user_metadata?.display_name ?? ''),
@@ -45,7 +47,6 @@ export function OnboardingPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -114,12 +115,11 @@ export function OnboardingPage() {
 
   const handleContinue = async () => {
     setError(null)
-    setSuccess(null)
     setIsSaving(true)
     try {
       if (await saveDraft()) {
         setStep((current) => Math.min(current + 1, steps.length - 1))
-        setSuccess('Your progress has been saved.')
+        notify('Your progress has been saved.')
       }
     } catch (cause) {
       setError(displayDatabaseError(cause))
@@ -148,7 +148,6 @@ export function OnboardingPage() {
   const finishOnboarding = async () => {
     if (!user) return
     setError(null)
-    setSuccess(null)
     setIsSaving(true)
     try {
       if (!(await saveDraft())) return
@@ -165,7 +164,7 @@ export function OnboardingPage() {
         }, draft.display_name)
         existing.add(name.trim().toLowerCase())
       }
-      setSuccess('Your profile is ready.')
+      notify('Your profile is ready.')
       navigate('/dashboard', { replace: true })
     } catch (cause) {
       setError(displayDatabaseError(cause))
@@ -226,7 +225,6 @@ export function OnboardingPage() {
         <p className="mt-2 text-sm leading-6 text-slatebody">{steps[step].description}</p>
 
         {error && <div className="mt-5"><ErrorState>{error}</ErrorState></div>}
-        {success && <div className="mt-5"><SuccessState>{success}</SuccessState></div>}
 
         {step < 2 ? (
           <div className="mt-6">
@@ -319,7 +317,7 @@ export function OnboardingPage() {
         <div className="mt-8 flex flex-col-reverse gap-3 border-t border-navy/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             {step > 0 ? (
-              <Button variant="ghost" onClick={() => { setError(null); setSuccess(null); setStep((current) => current - 1) }}>
+              <Button variant="ghost" onClick={() => { setError(null); setStep((current) => current - 1) }}>
                 <ChevronLeft size={18} aria-hidden="true" />
                 Back
               </Button>

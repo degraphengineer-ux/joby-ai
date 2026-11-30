@@ -32,6 +32,72 @@ body {
   min-height: 100vh;
 }
 
+.notification-stack {
+  position: fixed;
+  z-index: 100;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  width: min(24rem, calc(100vw - 2rem));
+  flex-direction: column;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+
+.notification-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  border: 1px solid rgb(var(--stone));
+  border-radius: 0.875rem;
+  background: #fff;
+  padding: 1rem;
+  color: rgb(var(--ink));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+  animation: notification-enter 180ms ease-out both;
+  pointer-events: auto;
+}
+
+.notification-toast__icon {
+  flex: 0 0 auto;
+}
+
+.notification-toast__message {
+  flex: 1;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.notification-toast__dismiss {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: rgb(var(--text-secondary));
+  cursor: pointer;
+}
+
+.notification-toast__dismiss:hover {
+  background: rgb(var(--paper));
+  color: rgb(var(--ink));
+}
+
+@keyframes notification-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 ::selection {
   background: rgba(249, 92, 75, 0.24);
   color: #000;
@@ -980,6 +1046,10 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .notification-toast {
+    animation: none;
   }
 
   *,
