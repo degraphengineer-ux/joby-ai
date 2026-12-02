@@ -2,7 +2,6 @@ import {
   ArrowRight,
   Check,
   ClipboardCheck,
-  FileCheck2,
   FileText,
   Globe2,
   LockKeyhole,
@@ -70,19 +69,19 @@ const evidenceStatuses = [
   },
   {
     label: 'Evidence submitted',
-    text: 'A project, document, or work description is attached.',
+    text: 'The candidate has submitted supporting work or documentation for this skill.',
   },
   {
     label: 'AI-assisted assessment',
-    text: 'Reviewed with AI assistance against a rubric. This is not an official certification.',
+    text: 'Evaluated through an AI-assisted rubric. This is structured feedback, not official certification.',
   },
   {
     label: 'Human reviewed',
-    text: 'An authorized reviewer recorded a review.',
+    text: 'An authorised human reviewer has examined the evidence and recorded a decision.',
   },
   {
     label: 'External credential',
-    text: 'Checked through a documented external verification process.',
+    text: 'A credential verified through a documented external verification process.',
   },
 ] as const
 
@@ -92,48 +91,6 @@ const assurances = [
   'Assessment results are not credentials.',
 ]
 
-function ProductScreenshot({
-  src,
-  alt,
-  label,
-  className = '',
-}: {
-  src: string
-  alt: string
-  label: string
-  className?: string
-}) {
-  return (
-    <figure data-gsap-reveal className={`landing-screenshot ${className}`}>
-      <img src={src} alt={alt} loading="lazy" decoding="async" />
-      <figcaption>{label}</figcaption>
-    </figure>
-  )
-}
-
-function ProductScreenshotGallery() {
-  return (
-    <div className="landing-screenshot-gallery">
-      <ProductScreenshot
-        src="/images/evidence-preview.png"
-        alt="Joby AI evidence form showing private-by-default controls and links to skills"
-        label="Evidence with context"
-        className="landing-screenshot-gallery__featured"
-      />
-      <ProductScreenshot
-        src="/images/skills-preview.png"
-        alt="Joby AI skills page showing a candidate's recorded skills and self-reported proficiency"
-        label="Skills"
-      />
-      <ProductScreenshot
-        src="/images/assessment-preview.png"
-        alt="Joby AI practical assessments page with rubric-based tasks and skill quizzes"
-        label="Practical assessments"
-      />
-    </div>
-  )
-}
-
 export function LandingPage() {
   return (
     <div id="top" className="min-h-screen bg-warm text-navy">
@@ -141,19 +98,19 @@ export function LandingPage() {
 
       <main id="main-content" tabIndex={-1}>
         <section className="landing-hero">
-          <PageContainer className="relative z-10 grid items-center gap-12 py-14 sm:py-16 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-16 lg:py-20">
-            <div>
+          <PageContainer className="relative z-10 py-16 sm:py-20 lg:py-24">
+            <div className="mx-auto max-w-3xl text-center">
               <p className="text-sm font-semibold uppercase tracking-[0.14em] text-teal-700">
                 Skills Passport
               </p>
-              <h1 className="mt-4 max-w-xl text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-navy sm:text-5xl lg:text-[3.25rem]">
+              <h1 className="mt-4 text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-navy sm:text-5xl lg:text-[3.25rem]">
                 Show practical skills with the work behind them.
               </h1>
-              <p className="mt-5 max-w-xl text-lg leading-8 text-slatebody">
+              <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slatebody">
                 Joby AI brings skills, supporting evidence, structured assessments, and a
                 shareable profile into one place the candidate controls.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                 <ButtonLink href="/signup" size="lg" variant="primary">
                   Create your Skills Passport
                   <ArrowRight size={18} aria-hidden="true" />
@@ -162,7 +119,7 @@ export function LandingPage() {
                   See how it works
                 </ButtonLink>
               </div>
-              <ul className="mt-8 space-y-2.5">
+              <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2.5">
                 {assurances.map((item) => (
                   <li key={item} className="flex items-center gap-2.5 text-sm font-medium text-navy">
                     <Check size={16} className="shrink-0 text-teal-700" aria-hidden="true" />
@@ -172,14 +129,6 @@ export function LandingPage() {
               </ul>
             </div>
 
-            <div className="landing-hero__visual">
-              <ProductScreenshot
-                src="/images/passport-preview.png"
-                alt="Joby AI public Skills Passport showing a profile, skills with supporting evidence, and completed assessments"
-                label="A candidate-controlled Skills Passport"
-                className="landing-screenshot--passport"
-              />
-            </div>
           </PageContainer>
         </section>
 
@@ -226,8 +175,8 @@ export function LandingPage() {
         </section>
 
         <section id="features" className="border-t border-navy/10 bg-white">
-          <PageContainer className="grid items-center gap-10 py-16 sm:py-20 lg:grid-cols-[0.78fr_1.22fr] lg:gap-16 lg:py-24">
-            <div className="max-w-lg">
+          <PageContainer className="py-16 sm:py-20 lg:py-24">
+            <div className="mx-auto max-w-3xl">
               <p className="text-sm font-semibold uppercase tracking-[0.14em] text-teal-700">
                 Inside the product
               </p>
@@ -247,7 +196,6 @@ export function LandingPage() {
                 <ArrowRight size={17} aria-hidden="true" />
               </a>
             </div>
-            <ProductScreenshotGallery />
           </PageContainer>
         </section>
 
@@ -306,23 +254,12 @@ export function LandingPage() {
             </div>
 
             <div data-gsap-reveal className="landing-status-card">
-              <div className="mb-5 flex items-center gap-3 border-b border-navy/10 pb-5">
-                <span className="grid h-10 w-10 place-items-center rounded-lg bg-warm text-teal-700">
-                  <FileCheck2 size={21} aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="font-semibold text-navy">What each status means</h3>
-                  <p className="mt-0.5 text-sm text-slatebody">The source behind a skill stays visible.</p>
+              {evidenceStatuses.map((status) => (
+                <div key={status.label} className="landing-status-row">
+                  <EvidenceStatusBadge label={status.label} appearance="explainer" />
+                  <p className="text-sm leading-6 text-slatebody">{status.text}</p>
                 </div>
-              </div>
-              <div className="divide-y divide-navy/10">
-                {evidenceStatuses.map((status) => (
-                  <div key={status.label} className="py-4 first:pt-0 last:pb-0">
-                    <EvidenceStatusBadge label={status.label} />
-                    <p className="mt-2 text-sm leading-6 text-slatebody">{status.text}</p>
-                  </div>
-                ))}
-              </div>
+              ))}
             </div>
           </PageContainer>
         </section>

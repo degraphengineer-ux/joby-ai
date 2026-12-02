@@ -1,13 +1,16 @@
 import {
   AssessmentsFilled,
+  ChevronDown,
   ChevronRight,
   DashboardFilled,
   EvidenceFilled,
+  LogOut,
   MenuAlt,
   MoreFilled,
   PassportFilled,
   Search,
   SidebarLayoutFilled,
+  Settings,
   SettingsFilled,
   SkillsFilled,
   ChatFilled,
@@ -174,7 +177,7 @@ export function AuthenticatedLayout() {
   }
 
   return (
-    <div className={`app-shell bg-warm${sidebarCollapsed ? ' app-shell--collapsed' : ''}${location.pathname === '/ai' ? ' app-shell--ai' : ''}`}>
+    <div className={`app-shell bg-warm${sidebarCollapsed ? ' app-shell--collapsed' : ''}${location.pathname === '/ai' ? ' app-shell--ai' : ''}${location.pathname === '/dashboard' ? ' app-shell--dashboard' : ''}`}>
       <a
         href="#main-content"
         className="sr-only fixed left-4 top-4 z-[60] rounded-lg bg-white px-4 py-3 font-semibold text-navy shadow-soft focus:not-sr-only focus:outline focus:outline-2 focus:outline-teal"
@@ -295,12 +298,19 @@ export function AuthenticatedLayout() {
             >
               {menuOpen ? <X size={20} aria-hidden="true" /> : <MenuAlt size={20} aria-hidden="true" />}
             </button>
-            <div>
-              <p className="text-xs text-slatebody">Workspace</p>
-              <p className="text-sm font-semibold text-navy">{activePage?.label ?? 'Overview'}</p>
-            </div>
+            <nav className="app-breadcrumb" aria-label="Breadcrumb">
+              <ol>
+                <li>
+                  <NavLink to="/dashboard" className="app-breadcrumb__link">Workspace</NavLink>
+                </li>
+                <li className="app-breadcrumb__current" aria-current="page">
+                  <ChevronRight size={14} aria-hidden="true" />
+                  <span>{activePage?.label ?? 'Overview'}</span>
+                </li>
+              </ol>
+            </nav>
             <div className="app-topbar__actions">
-              <NavLink to="/passport" className="app-topbar__passport">
+              <NavLink to="/passport" className="app-topbar__passport" aria-label="View your Skills Passport">
                 <PassportFilled size={16} aria-hidden="true" />
                 <span>View Passport</span>
               </NavLink>
@@ -309,16 +319,13 @@ export function AuthenticatedLayout() {
                   ref={accountButtonRef}
                   type="button"
                   className="app-topbar__account-trigger"
-                  aria-label={`Open account menu for ${accountName}`}
+                  aria-label="Open account menu"
                   aria-expanded={accountExpanded}
                   aria-controls="app-account-details"
                   onClick={() => setAccountExpanded((expanded) => !expanded)}
                 >
                   <span className="app-sidebar__avatar" aria-hidden="true">{accountInitial}</span>
-                  <span className="app-topbar__account-copy">
-                    <span className="app-topbar__account-name">{accountName}</span>
-                    <ChevronRight size={14} aria-hidden="true" />
-                  </span>
+                  <ChevronDown size={14} aria-hidden="true" />
                 </button>
                 {accountExpanded && (
                   <div id="app-account-details" className="app-topbar__account-details">
@@ -334,7 +341,8 @@ export function AuthenticatedLayout() {
                         closeNavigation()
                       }}
                     >
-                      User settings
+                        <Settings size={16} aria-hidden="true" />
+                        <span>User settings</span>
                     </NavLink>
                     <button
                       type="button"
@@ -342,6 +350,7 @@ export function AuthenticatedLayout() {
                       onClick={handleSignOut}
                       disabled={isSigningOut}
                     >
+                      <LogOut size={16} aria-hidden="true" />
                       {isSigningOut ? 'Signing out...' : 'Sign out'}
                     </button>
                   </div>

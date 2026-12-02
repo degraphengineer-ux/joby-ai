@@ -1,16 +1,23 @@
-import { ArrowRight, Award, BriefcaseBusiness, FileText, Plus, Sparkles } from '../../components/ui/icons'
+import {
+  ArrowRight,
+  Award,
+  ClipboardCheck,
+  FileText,
+  Sparkles,
+  UserRound,
+} from '../../components/ui/icons'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { EmptyState, ErrorState, LoadingState } from '../../components/ui/Feedback'
+import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import { StatCard } from '../../components/ui/StatCard'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeading } from '../../components/layout/PageHeading'
 import { displayDatabaseError } from '../../lib/displayErrors'
 import { useAuth } from '../auth/useAuth'
-import { getDashboardData, type DashboardData } from './dashboardService'
+import { getDashboardData, type DashboardActivity, type DashboardData } from './dashboardService'
 
 function completionPercent(data: DashboardData) {
   const checks = [
@@ -23,50 +30,103 @@ function completionPercent(data: DashboardData) {
   return Math.round((checks.filter(Boolean).length / checks.length) * 100)
 }
 
-function recommendation(data: DashboardData) {
-  if (!data.profile?.display_name || completionPercent(data) < 60) {
-    return {
-      title: 'Complete your profile',
-      body: 'A clear headline, a short bio and your target role help people understand your direction.',
-      href: '/onboarding',
-      label: 'Continue setup',
-      icon: BriefcaseBusiness,
-    }
-  }
-  if (data.skillCount === 0) {
-    return {
-      title: 'Add your first skill',
-      body: 'Start with skills you use in practice. You can describe your experience and self-report a level.',
-      href: '/skills',
-      label: 'Add a skill',
-      icon: Sparkles,
-    }
-  }
-  if (data.evidenceCount === 0) {
-    return {
-      title: 'Add a work sample',
-      body: 'Connect a project, work description or other evidence to give your skills more context.',
-      href: '/evidence',
-      label: 'Add evidence',
-      icon: FileText,
-    }
-  }
-  if (data.completedAssessmentCount === 0) {
-    return {
-      title: 'Try a practical assessment',
-      body: 'Start a structured task and see its instructions and rubric before you begin.',
-      href: '/assessments',
-      label: 'Browse assessments',
-      icon: Award,
-    }
-  }
-  return {
-    title: 'Keep your profile current',
-    body: 'Review your skills and add context as you gain more practical experience.',
-    href: '/skills',
-    label: 'Review skills',
-    icon: Sparkles,
-  }
+function SegmentedBar({
+  label,
+  segments,
+}: {
+  label: string
+  segments: { label: string; value: number; color: string }[]
+}) {
+  const total = segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0)
+
+  return (
+    <span
+      className="dashboard-segmented-bar"
+      role="img"
+      aria-label={label}
+    >
+      {total === 0 ? (
+        <span className="dashboard-segmented-bar__empty" />
+      ) : segments.filter(({ value }) => value > 0).map((segment) => (
+        <span
+          key={segment.label}
+          className="dashboard-segmented-bar__segment"
+          style={{
+            width: `${segment.value / total * 100}%`,
+            backgroundColor: segment.color,
+          }}
+        />
+      ))}
+    </span>
+  )
+}
+
+function ProfileProgressBar({ value }: { value: number }) {
+  return (
+    <span
+      className="dashboard-profile-progress"
+      role="img"
+      aria-label={`Profile ${value} percent complete`}
+    >
+      <span className="dashboard-profile-progress__track">
+        <span className="dashboard-profile-progress__fill" style={{ width: `${value}%` }} />
+      </span>
+      <span className="dashboard-profile-progress__value">{value}%</span>
+    </span>
+  )
+}
+
+function AssessmentScoreChart({ values }: { values: number[] }) {
+  const max = Math.max(...values, 0)
+  const accessibleValues = values.length ? values.join(', ') : 'no completed scores yet'
+  return (
+    <div
+      className="dashboard-score-chart"
+      role="img"
+      aria-label={`Recent completed assessment scores: ${accessibleValues}`}
+    >
+      {(values.length ? values : [0, 0, 0, 0]).map((value, index) => (
+        <span
+          key={`${index}-${value}`}
+          className="dashboard-score-chart__bar"
+          style={{ height: `${max ? Math.max(12, value / max * 100) : 12}%` }}
+          title={values.length ? `Score ${value}` : 'No score yet'}
+        />
+      ))}
+    </div>
+  )
+}
+
+const activityIcons = {
+  profile: UserRound,
+  skill: Sparkles,
+  evidence: FileText,
+  assessment: ClipboardCheck,
+}
+
+function ActivityRow({ activity }: { activity: DashboardActivity }) {
+  const Icon = activityIcons[activity.type]
+  return (
+    <li>
+      <Link to={activity.href} className="dashboard-activity-row">
+        <span className="dashboard-activity-row__icon">
+          <Icon size={17} aria-hidden="true" />
+        </span>
+        <span className="dashboard-activity-row__copy">
+          <span className="dashboard-activity-row__title">{activity.label}</span>
+          <span className="dashboard-activity-row__detail">{activity.detail}</span>
+          <time className="dashboard-activity-row__date" dateTime={activity.createdAt}>
+            {new Date(activity.createdAt).toLocaleDateString('en-GB', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
+          </time>
+        </span>
+        <ArrowRight className="dashboard-activity-row__arrow" size={16} aria-hidden="true" />
+      </Link>
+    </li>
+  )
 }
 
 export function DashboardPage() {
@@ -94,11 +154,8 @@ export function DashboardPage() {
   }, [user])
 
   const firstName = data?.profile?.display_name.trim().split(/\s+/)[0]
-  const next = data ? recommendation(data) : null
-  const NextIcon = next?.icon
-
   return (
-    <PageContainer className="py-8 sm:py-12">
+    <PageContainer className="pt-8 pb-32 sm:pt-12 sm:pb-36">
       <PageHeading
         title={firstName ? `Welcome, ${firstName}` : 'Your dashboard'}
         description="A clear view of your skills and practical progress."
@@ -126,87 +183,91 @@ export function DashboardPage() {
             </Card>
           </section>
 
-          <section aria-label="Account totals" className="grid gap-4 sm:grid-cols-3">
-            <StatCard label="Skills" value={data.skillCount} href="/skills" icon={<Sparkles size={19} aria-hidden="true" />} />
-            <StatCard label="Evidence items" value={data.evidenceCount} href="/evidence" icon={<FileText size={19} aria-hidden="true" />} />
-            <StatCard label="Completed assessments" value={data.completedAssessmentCount} href="/assessments" icon={<Award size={19} aria-hidden="true" />} />
+          <section aria-label="Account totals" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Skills"
+              value={data.skillCount}
+              href="/skills"
+              icon={<Sparkles size={19} aria-hidden="true" />}
+              visualization={(
+                <SegmentedBar
+                  label="Recent skills by self-reported level"
+                  segments={[
+                    { label: 'Beginner', value: data.recentSkillLevels.beginner, color: '#b8aaa0' },
+                    { label: 'Intermediate', value: data.recentSkillLevels.intermediate, color: '#2f4d75' },
+                    { label: 'Advanced', value: data.recentSkillLevels.advanced, color: '#f95c4b' },
+                    { label: 'Expert', value: data.recentSkillLevels.expert, color: '#39784d' },
+                    { label: 'Unsure', value: data.recentSkillLevels.unsure, color: '#c9c4bd' },
+                  ]}
+                />
+              )}
+            />
+            <StatCard
+              label="Evidence items"
+              value={data.evidenceCount}
+              href="/evidence"
+              icon={<FileText size={19} aria-hidden="true" />}
+              visualization={(
+                <SegmentedBar
+                  label="Recent evidence by visibility"
+                  segments={[
+                    { label: 'Private', value: data.recentEvidenceVisibility.private, color: '#b8aaa0' },
+                    { label: 'Public', value: data.recentEvidenceVisibility.public, color: '#2f4d75' },
+                  ]}
+                />
+              )}
+            />
+            <StatCard
+              label="Completed assessments"
+              value={data.completedAssessmentCount}
+              href="/assessments"
+              icon={<Award size={19} aria-hidden="true" />}
+              visualization={<AssessmentScoreChart values={data.recentAssessmentScores} />}
+            />
+            <StatCard
+              label="Profile completion"
+              value={`${completionPercent(data)}%`}
+              href="/onboarding"
+              icon={<UserRound size={19} aria-hidden="true" />}
+              visualization={(
+                <ProfileProgressBar value={completionPercent(data)} />
+              )}
+            />
           </section>
 
-          {next && NextIcon && (
-            <section aria-label="Recommended next step" className="mt-7">
-              <div className="relative isolate overflow-hidden rounded-2xl border border-navy bg-navy p-5 text-white shadow-soft sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-7">
-                <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 h-64 w-64 rounded-full bg-coral/10 blur-3xl" />
-                <div className="flex min-w-0 items-start gap-4">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/10 bg-white/10 text-coral">
-                    <NextIcon size={21} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-coral">Recommended next step</p>
-                    <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">{next.title}</h2>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75">{next.body}</p>
-                  </div>
-                </div>
-                <Link
-                  to={next.href}
-                  className="mt-5 inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-coral px-5 text-sm font-bold text-navy transition-colors hover:bg-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral sm:mt-0"
-                >
-                  {next.label}
-                  <ArrowRight size={17} aria-hidden="true" />
-                </Link>
-              </div>
-            </section>
-          )}
-
-          <section className="mt-7 grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
-            <div>
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="text-xl font-bold text-navy">Recent activity</h2>
-                <span className="text-sm text-slatebody">From your saved records</span>
-              </div>
+          <section aria-labelledby="recent-activity-heading" className="mt-7">
+            <Card className="overflow-hidden p-0">
+              <h2 id="recent-activity-heading" className="border-b border-navy/10 px-6 py-5 text-lg font-bold text-navy">
+                Recent activity
+              </h2>
               {data.activities.length ? (
-                <ul className="divide-y divide-navy/10 rounded-xl border border-navy/10 bg-white">
+                <ul className="divide-y divide-navy/10">
                   {data.activities.map((activity) => (
-                    <li key={activity.id}>
-                      <Link
-                        to={activity.href}
-                        className="flex min-h-[4.75rem] min-w-0 items-center justify-between gap-4 rounded-md px-4 py-4 hover:bg-warm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal sm:px-5"
-                      >
-                        <span className="min-w-0">
-                          <span className="block break-words text-sm font-semibold text-navy hover:text-teal-700">
-                            {activity.label}
-                          </span>
-                          <span className="mt-1 block text-xs text-slatebody">
-                            {new Date(activity.createdAt).toLocaleDateString(undefined, {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                            })}
-                          </span>
-                        </span>
-                        <ArrowRight size={16} className="shrink-0 text-slatebody" aria-hidden="true" />
-                      </Link>
-                    </li>
+                    <ActivityRow key={activity.id} activity={activity} />
                   ))}
                 </ul>
               ) : (
-                <EmptyState title="Your activity will appear here">
-                  <p>As you add skills and start assessments, your latest updates will show up in this list.</p>
-                </EmptyState>
+                <p className="px-6 py-8 text-sm text-slatebody">
+                  As you add skills and start assessments, your latest updates will show up here.
+                </p>
               )}
-            </div>
-
-            <div>
-              <h2 className="mb-4 text-xl font-bold text-navy">Quick actions</h2>
-              <div className="space-y-3">
-                <QuickAction href="/skills" label="Add a skill" detail="Record a skill you use" />
-                <QuickAction href="/assessments" label="Start an assessment" detail="Explore practical tasks" />
-                <QuickAction href="/evidence" label="Add evidence" detail="Add a project link, file or work description" />
-              </div>
-              <p className="mt-4 text-xs leading-5 text-slatebody">
-                Assessment feedback will be AI-assisted and advisory, not an official certification.
-              </p>
-            </div>
+            </Card>
           </section>
+
+          <nav className="dashboard-quick-nav" aria-label="Quick actions">
+            <Link to="/skills" className="dashboard-quick-nav__link">
+              <Sparkles size={17} aria-hidden="true" />
+              <span>Add skill</span>
+            </Link>
+            <Link to="/assessments" className="dashboard-quick-nav__link">
+              <Award size={17} aria-hidden="true" />
+              <span>Assessments</span>
+            </Link>
+            <Link to="/evidence" className="dashboard-quick-nav__link">
+              <FileText size={17} aria-hidden="true" />
+              <span>Add evidence</span>
+            </Link>
+          </nav>
         </>
       ) : (
         <Card className="p-6">
@@ -223,23 +284,5 @@ export function DashboardPage() {
         </Card>
       )}
     </PageContainer>
-  )
-}
-
-function QuickAction({ href, label, detail }: { href: string; label: string; detail: string }) {
-  return (
-    <Link
-      to={href}
-      className="flex min-h-[4.5rem] items-center justify-between gap-3 rounded-xl border border-navy/10 bg-white px-4 py-3 hover:border-teal/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
-    >
-      <span className="flex items-start gap-3">
-        <Plus size={17} className="mt-0.5 shrink-0 text-teal" aria-hidden="true" />
-        <span>
-          <span className="block text-sm font-bold text-navy">{label}</span>
-          <span className="mt-1 block text-xs text-slatebody">{detail}</span>
-        </span>
-      </span>
-      <ArrowRight size={16} className="shrink-0 text-slatebody" aria-hidden="true" />
-    </Link>
   )
 }
