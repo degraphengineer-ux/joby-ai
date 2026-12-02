@@ -2,6 +2,7 @@ import { Menu, X } from '../ui/icons'
 import { useEffect, useState } from 'react'
 import { ButtonLink } from '../ui/Button'
 import { JobyLogo } from '../ui/JobyLogo'
+import { ThemeToggle } from '../ui/ThemeToggle'
 import { PageContainer } from './PageContainer'
 
 export function SiteHeader() {
@@ -39,6 +40,8 @@ export function SiteHeader() {
           <a className="nav-link" href="/login">Sign in</a>
           <ButtonLink href="/signup" variant="primary">Get started</ButtonLink>
         </nav>
+
+        <ThemeToggle />
 
         <button
           type="button"

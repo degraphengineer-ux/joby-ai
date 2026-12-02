@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Check, LoaderCircle, Pencil, Save, UserRound, X } from '../../components/ui/icons'
+import { Check, LoaderCircle, Pencil, Save, X } from '../../components/ui/icons'
 import { Button } from '../../components/ui/Button'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import { useNotification } from '../../components/ui/NotificationContext'
@@ -22,6 +22,7 @@ import {
 } from './profileService'
 import { displayDatabaseError } from '../../lib/displayErrors'
 import { useAuth } from '../auth/useAuth'
+import { ProfilePhotoCard } from './ProfilePhotoCard'
 
 function validationErrors(error: { issues: { path: PropertyKey[]; message: string }[] }): ProfileFieldErrors {
   const errors: ProfileFieldErrors = {}
@@ -223,31 +224,18 @@ export function ProfileDetails() {
     return (
       <form onSubmit={handleSubmit} noValidate>
         {saveError && <div className="mb-5"><ErrorState>{saveError}</ErrorState></div>}
-        <div className="mb-6 flex flex-wrap items-center gap-4">
-          <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border border-stone bg-warm text-teal-700">
-            {avatarUrl
-              ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-              : <UserRound size={32} aria-hidden="true" />}
-          </span>
-          <div className="min-w-0">
-            <label htmlFor="profile-avatar-upload" className="block text-sm font-semibold text-navy">Profile photo</label>
-            <input
-              id="profile-avatar-upload"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={(event) => void handleAvatarUpload(event)}
-              disabled={isSavingAvatar}
-              className="mt-2 block w-full max-w-sm text-sm text-slatebody file:mr-3 file:rounded-md file:border-0 file:bg-warm file:px-3 file:py-2 file:font-semibold file:text-navy"
-            />
-            <p className="mt-1 text-xs text-slatebody">PNG, JPEG or WebP up to 5 MB. Public only when you opt in below.</p>
-            {avatarPath && (
-              <Button type="button" className="mt-2" variant="secondary" onClick={() => void handleAvatarRemove()} disabled={isSavingAvatar}>
-                {isSavingAvatar ? 'Updating...' : 'Remove photo'}
-              </Button>
-            )}
-            {avatarError && <p className="mt-2 text-sm text-error" role="alert">{avatarError}</p>}
-            {avatarNotice && <p className="mt-2 text-sm text-warning" role="status">{avatarNotice}</p>}
-          </div>
+        <div className="mb-6">
+          <ProfilePhotoCard
+            id="profile-avatar-upload"
+            avatarUrl={avatarUrl}
+            hasAvatar={Boolean(avatarPath)}
+            isSaving={isSavingAvatar}
+            error={avatarError}
+            notice={avatarNotice}
+            description="PNG, JPEG or WebP up to 5 MB. Public only when you opt in below."
+            onUpload={(event) => void handleAvatarUpload(event)}
+            onRemove={() => void handleAvatarRemove()}
+          />
         </div>
         <ProfileFields value={draft} onChange={setDraft} errors={errors} />
         <div className="mt-7 flex flex-wrap justify-end gap-3 border-t border-navy/10 pt-5">
@@ -268,31 +256,18 @@ export function ProfileDetails() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center gap-4">
-        <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border border-stone bg-warm text-teal-700">
-          {avatarUrl
-            ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-            : <UserRound size={32} aria-hidden="true" />}
-        </span>
-        <div className="min-w-0">
-          <label htmlFor="profile-avatar-upload" className="block text-sm font-semibold text-navy">Profile photo</label>
-          <input
-            id="profile-avatar-upload"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={(event) => void handleAvatarUpload(event)}
-            disabled={isSavingAvatar}
-            className="mt-2 block w-full max-w-sm text-sm text-slatebody file:mr-3 file:rounded-md file:border-0 file:bg-warm file:px-3 file:py-2 file:font-semibold file:text-navy"
-          />
-          <p className="mt-1 text-xs text-slatebody">PNG, JPEG or WebP up to 5 MB. Public only when you opt in in Edit Profile.</p>
-          {avatarPath && (
-            <Button type="button" className="mt-2" variant="secondary" onClick={() => void handleAvatarRemove()} disabled={isSavingAvatar}>
-              {isSavingAvatar ? 'Updating...' : 'Remove photo'}
-            </Button>
-          )}
-          {avatarError && <p className="mt-2 text-sm text-error" role="alert">{avatarError}</p>}
-          {avatarNotice && <p className="mt-2 text-sm text-warning" role="status">{avatarNotice}</p>}
-        </div>
+      <div className="mb-6">
+        <ProfilePhotoCard
+          id="profile-avatar-upload"
+          avatarUrl={avatarUrl}
+          hasAvatar={Boolean(avatarPath)}
+          isSaving={isSavingAvatar}
+          error={avatarError}
+          notice={avatarNotice}
+          description="PNG, JPEG or WebP up to 5 MB. Public only when you opt in in Edit Profile."
+          onUpload={(event) => void handleAvatarUpload(event)}
+          onRemove={() => void handleAvatarRemove()}
+        />
       </div>
       <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {profileFields.map(({ key, label }) => (

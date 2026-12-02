@@ -22,10 +22,17 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../ui/Button'
 import { ErrorState, LoadingIndicator } from '../ui/Feedback'
 import { JobyLogo } from '../ui/JobyLogo'
+import { ThemeToggle } from '../ui/ThemeToggle'
 import { PageContainer } from './PageContainer'
 import { useAuth } from '../../features/auth/useAuth'
 import { displayDatabaseError } from '../../lib/displayErrors'
-import { ensureProfileExists, initialProfileName } from '../../features/profile/profileService'
+import {
+  ensureProfileExists,
+  getProfile,
+  getProfileAvatarUrl,
+  initialProfileName,
+  profileAvatarUpdatedEvent,
+} from '../../features/profile/profileService'
 
 const navigation: { to: string; label: string; icon: IconComponent }[] = [
   { to: '/dashboard', label: 'Overview', icon: DashboardFilled },
@@ -54,6 +61,8 @@ export function AuthenticatedLayout() {
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [isProfileLoading, setIsProfileLoading] = useState(true)
   const [profileError, setProfileError] = useState<string | null>(null)
+  const [accountAvatarUrl, setAccountAvatarUrl] = useState<string | null>(null)
+  const [accountAvatarError, setAccountAvatarError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -70,6 +79,33 @@ export function AuthenticatedLayout() {
       })
     return () => {
       active = false
+    }
+  }, [user])
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    const refreshAvatar = async () => {
+      try {
+        const profile = await getProfile(user.id)
+        const avatarUrl = await getProfileAvatarUrl(profile?.avatar_path ?? null)
+        if (active) {
+          setAccountAvatarUrl(avatarUrl)
+          setAccountAvatarError(null)
+        }
+      } catch (cause) {
+        if (active) {
+          setAccountAvatarUrl(null)
+          setAccountAvatarError(displayDatabaseError(cause))
+        }
+      }
+    }
+
+    void refreshAvatar()
+    window.addEventListener(profileAvatarUpdatedEvent, refreshAvatar)
+    return () => {
+      active = false
+      window.removeEventListener(profileAvatarUpdatedEvent, refreshAvatar)
     }
   }, [user])
 
@@ -310,6 +346,7 @@ export function AuthenticatedLayout() {
               </ol>
             </nav>
             <div className="app-topbar__actions">
+              <ThemeToggle />
               <NavLink to="/passport" className="app-topbar__passport" aria-label="View your Skills Passport">
                 <PassportFilled size={16} aria-hidden="true" />
                 <span>View Passport</span>
@@ -324,7 +361,21 @@ export function AuthenticatedLayout() {
                   aria-controls="app-account-details"
                   onClick={() => setAccountExpanded((expanded) => !expanded)}
                 >
-                  <span className="app-sidebar__avatar" aria-hidden="true">{accountInitial}</span>
+                  <span className="app-sidebar__avatar" aria-hidden="true">
+                    {accountAvatarUrl
+                      ? (
+                        <img
+                          src={accountAvatarUrl}
+                          alt=""
+                          className="h-full w-full rounded-full object-cover"
+                          onError={() => {
+                            setAccountAvatarUrl(null)
+                            setAccountAvatarError('The saved profile photo could not be displayed.')
+                          }}
+                        />
+                      )
+                      : accountInitial}
+                  </span>
                   <ChevronDown size={14} aria-hidden="true" />
                 </button>
                 {accountExpanded && (
@@ -333,6 +384,11 @@ export function AuthenticatedLayout() {
                       <span className="app-sidebar__account-info-name">{accountName}</span>
                       <span className="app-sidebar__account-info-value">{user?.email ?? 'No email available'}</span>
                     </div>
+                    {accountAvatarError && (
+                      <p className="px-1 text-xs text-error" role="status">
+                        Profile photo unavailable: {accountAvatarError}
+                      </p>
+                    )}
                     <NavLink
                       to="/settings"
                       className="app-sidebar__account-action"

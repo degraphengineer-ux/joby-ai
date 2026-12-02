@@ -87,6 +87,83 @@ body {
   color: rgb(var(--ink));
 }
 
+.theme-toggle {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgb(var(--stone));
+  border-radius: 999px;
+  background: #fff;
+  color: rgb(var(--ink));
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.theme-toggle:hover {
+  border-color: rgb(var(--coral) / 0.5);
+  background: rgb(var(--paper));
+}
+
+.auth-theme-toggle {
+  position: fixed;
+  z-index: 20;
+  top: 1.5rem;
+  right: 1.5rem;
+}
+
+.profile-photo-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.profile-photo-card__upload {
+  position: relative;
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  border: 1px solid rgb(var(--stone));
+  border-radius: 0.375rem;
+  background: #fff;
+  padding: 0 1rem;
+  color: rgb(var(--ink));
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.profile-photo-card__upload:hover {
+  border-color: rgb(var(--coral));
+  background: rgb(var(--paper));
+}
+
+.profile-photo-card__upload:focus-within {
+  outline: 2px solid rgb(var(--coral));
+  outline-offset: 3px;
+}
+
+.profile-photo-card__upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.profile-photo-card__upload:has(input:disabled) {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 @keyframes notification-enter {
   from {
     opacity: 0;
@@ -1226,6 +1303,216 @@ select:focus-visible {
 .app-select option:checked {
   background: #fff0ed;
   color: #9f3027;
+}
+
+html[data-theme="dark"] {
+  --paper: 22 27 36;
+  --stone: 61 72 88;
+  --coral: 255 137 111;
+  --ink: 238 242 248;
+  --text-secondary: 177 189 207;
+  --success: 111 210 157;
+  --warning: 248 193 101;
+  --error: 255 139 130;
+  color-scheme: dark;
+  background: rgb(var(--paper));
+}
+
+html[data-theme="dark"] body {
+  background: rgb(var(--paper));
+  color: rgb(var(--ink));
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] [class~="bg-white/95"] {
+  background-color: rgb(31 39 51 / var(--tw-bg-opacity, 1));
+}
+
+html[data-theme="dark"] [class~="hover:bg-white/70"]:hover {
+  background-color: rgb(47 59 76 / 0.85);
+}
+
+html[data-theme="dark"] .notification-toast,
+html[data-theme="dark"] .landing-hero__frame,
+html[data-theme="dark"] .landing-hero__frame-bar,
+html[data-theme="dark"] .landing-hero__floating-card,
+html[data-theme="dark"] .landing-step,
+html[data-theme="dark"] .landing-product-card,
+html[data-theme="dark"] .landing-capability,
+html[data-theme="dark"] .landing-status-card,
+html[data-theme="dark"] .dashboard-quick-nav,
+html[data-theme="dark"] .app-sidebar__avatar,
+html[data-theme="dark"] .app-sidebar__account-details,
+html[data-theme="dark"] .app-topbar__passport,
+html[data-theme="dark"] .app-topbar__account-details,
+html[data-theme="dark"] .app-footer,
+html[data-theme="dark"] .joby-ai-markdown__table-wrap {
+  background-color: rgb(31 39 51);
+  color: rgb(var(--ink));
+}
+
+html[data-theme="dark"] .landing-hero {
+  background:
+    radial-gradient(ellipse at 82% 8%, rgb(39 99 100 / 0.5), transparent 34rem),
+    linear-gradient(135deg, #171d28 0%, #202a39 58%, #1b2b31 100%);
+}
+
+html[data-theme="dark"] .landing-product-card__image-wrap,
+html[data-theme="dark"] .joby-ai-markdown pre {
+  background: #283343;
+}
+
+html[data-theme="dark"] .landing-capability__icon,
+html[data-theme="dark"] .app-sidebar__link[aria-current="page"] {
+  background: rgb(var(--coral) / 0.14);
+  color: rgb(var(--coral));
+}
+
+html[data-theme="dark"] .landing-hero__address {
+  color: rgb(var(--text-secondary));
+}
+
+html[data-theme="dark"] .app-sidebar {
+  background: #19212d;
+}
+
+html[data-theme="dark"] .app-sidebar__brand {
+  color: rgb(var(--ink));
+}
+
+html[data-theme="dark"] .app-sidebar__search {
+  background: #293648;
+}
+
+html[data-theme="dark"] .app-sidebar__search:focus-within,
+html[data-theme="dark"] .app-select,
+html[data-theme="dark"] .app-select option {
+  background-color: #202a39;
+}
+
+html[data-theme="dark"] .app-sidebar__link:hover {
+  background: #2d3a4d;
+}
+
+html[data-theme="dark"] .app-sidebar__link[aria-current="page"] {
+  color: #ff9a89;
+}
+
+html[data-theme="dark"] .app-sidebar__avatar {
+  color: #ff9a89;
+}
+
+html[data-theme="dark"] .app-topbar__account-trigger .app-sidebar__avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  overflow: hidden;
+  border-color: #53647b;
+  background: #283548;
+}
+
+html[data-theme="dark"] .app-topbar {
+  background: rgb(var(--paper) / 0.94);
+}
+
+html[data-theme="dark"] .app-sidebar__account-details,
+html[data-theme="dark"] .app-topbar__account-details {
+  border-color: rgb(255 255 255 / 0.08);
+}
+
+html[data-theme="dark"] .app-sidebar__account-action:last-child {
+  color: #ff8a80;
+}
+
+html[data-theme="dark"] .app-topbar__passport:hover,
+html[data-theme="dark"] .app-sidebar__account-action:hover:not(:disabled) {
+  background: #2d3a4d;
+}
+
+html[data-theme="dark"] .app-select:hover:not(:disabled) {
+  background-color: #293648;
+}
+
+html[data-theme="dark"] .app-select option:checked {
+  background: #3a2828;
+  color: #ff9a89;
+}
+
+html[data-theme="dark"] .theme-toggle {
+  background: #202a39;
+  color: rgb(var(--ink));
+}
+
+html[data-theme="dark"] .theme-toggle:hover {
+  background: #2d3a4d;
+}
+
+html[data-theme="dark"] .text-teal-700,
+html[data-theme="dark"] .hover\:text-teal-700:hover {
+  color: #ffae97;
+}
+
+html[data-theme="dark"] .bg-coral.text-navy {
+  color: #1c2633;
+}
+
+html[data-theme="dark"] .bg-navy.text-white,
+html[data-theme="dark"] .bg-ink.text-white {
+  background-color: #38536a;
+  color: #f5f8fc;
+}
+
+html[data-theme="dark"] .hover\:bg-ink:hover {
+  background-color: #486982;
+}
+
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  border-color: #53647b;
+  background-color: #202a39;
+  color: #edf2f8;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #aebbd0;
+  opacity: 1;
+}
+
+html[data-theme="dark"] input[type="file"]::file-selector-button {
+  border: 1px solid #53647b;
+  background: #34445a;
+  color: #edf2f8;
+}
+
+html[data-theme="dark"] .profile-photo-card__upload {
+  border-color: #53647b;
+  background: #293648;
+  color: #edf2f8;
+}
+
+html[data-theme="dark"] .profile-photo-card__upload:hover {
+  border-color: rgb(var(--coral));
+  background: #34445a;
+}
+
+html[data-theme="dark"] .joby-ai-markdown a {
+  color: #7dd8ca;
+}
+
+html[data-theme="dark"] .joby-ai-markdown a:hover {
+  color: #a4eee2;
+}
+
+html[data-theme="dark"] .joby-ai-markdown th {
+  background: #282e37;
+}
+
+@media (max-width: 640px) {
+  .auth-theme-toggle {
+    top: 1rem;
+    right: 1rem;
+  }
 }
 
 .app-mobile-menu {

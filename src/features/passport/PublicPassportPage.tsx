@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { EmptyState, ErrorState, LoadingState, SuccessState } from '../../components/ui/Feedback'
 import { JobyLogo } from '../../components/ui/JobyLogo'
+import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { EvidenceStatusBadge } from '../../components/ui/EvidenceStatusBadge'
 import { displayDatabaseError } from '../../lib/displayErrors'
@@ -214,10 +215,13 @@ export function PublicPassportPage() {
           <JobyLogo className="h-8 w-8" />
           Joby AI Skills Passport
         </Link>
-        <Button variant="secondary" onClick={() => window.print()}>
-          <Printer size={17} aria-hidden="true" />
-          Print / Save as PDF
-        </Button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Button variant="secondary" onClick={() => window.print()}>
+            <Printer size={17} aria-hidden="true" />
+            Print / Save as PDF
+          </Button>
+        </div>
       </header>
 
       <main id="public-passport-content" tabIndex={-1}>

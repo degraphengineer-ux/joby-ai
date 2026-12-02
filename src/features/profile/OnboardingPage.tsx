@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, LoaderCircle, Plus, UserRound, X } from '../../components/ui/icons'
+import { Check, ChevronLeft, ChevronRight, LoaderCircle, Plus, X } from '../../components/ui/icons'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { ZodError } from 'zod'
@@ -28,6 +28,7 @@ import {
   uploadProfileAvatar,
 } from './profileService'
 import { ProfileFields } from './ProfileFields'
+import { ProfilePhotoCard } from './ProfilePhotoCard'
 
 const steps = [
   { title: 'The basics', description: 'Choose how you would like to appear in your skills profile.' },
@@ -314,35 +315,19 @@ export function OnboardingPage() {
         {step < 2 ? (
           <div className="mt-6">
             {step === 0 ? (
-              <div className="max-w-xl space-y-5">
-                <div className="flex flex-wrap items-center gap-4">
-                  <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border border-stone bg-warm text-teal-700">
-                    {avatarUrl
-                      ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-                      : <UserRound size={32} aria-hidden="true" />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <label htmlFor="onboarding-avatar-upload" className="block text-sm font-semibold text-navy">
-                      Profile photo <span className="font-normal text-slatebody">(optional)</span>
-                    </label>
-                    <input
-                      id="onboarding-avatar-upload"
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={(event) => void handleAvatarUpload(event)}
-                      disabled={isSavingAvatar}
-                      className="mt-2 block w-full text-sm text-slatebody file:mr-3 file:rounded-md file:border-0 file:bg-warm file:px-3 file:py-2 file:font-semibold file:text-navy"
-                    />
-                    <p className="mt-1 text-xs text-slatebody">PNG, JPEG or WebP up to 5 MB. It stays private unless you opt in to share it.</p>
-                    {avatarPath && (
-                      <Button type="button" className="mt-2" variant="secondary" onClick={() => void handleAvatarRemove()} disabled={isSavingAvatar}>
-                        {isSavingAvatar ? 'Updating...' : 'Remove photo'}
-                      </Button>
-                    )}
-                    {avatarError && <p className="mt-2 text-sm text-error" role="alert">{avatarError}</p>}
-                    {avatarNotice && <p className="mt-2 text-sm text-warning" role="status">{avatarNotice}</p>}
-                  </div>
-                </div>
+              <div className="max-w-2xl space-y-5">
+                <ProfilePhotoCard
+                  id="onboarding-avatar-upload"
+                  avatarUrl={avatarUrl}
+                  hasAvatar={Boolean(avatarPath)}
+                  isSaving={isSavingAvatar}
+                  error={avatarError}
+                  notice={avatarNotice}
+                  optional
+                  description="PNG, JPEG or WebP up to 5 MB. It stays private unless you opt in to share it."
+                  onUpload={(event) => void handleAvatarUpload(event)}
+                  onRemove={() => void handleAvatarRemove()}
+                />
                 <div>
                   <label htmlFor="display_name" className="block text-sm font-semibold text-navy">
                     Display name

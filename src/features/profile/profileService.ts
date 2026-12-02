@@ -2,6 +2,12 @@ import { supabase } from '../../lib/supabase'
 import type { User } from '@supabase/supabase-js'
 import { parseSocialLinks, type Profile, type ProfileInput } from './profileSchema'
 
+export const profileAvatarUpdatedEvent = 'joby-ai:profile-avatar-updated'
+
+function notifyProfileAvatarUpdated() {
+  window.dispatchEvent(new Event(profileAvatarUpdatedEvent))
+}
+
 function getClient() {
   if (!supabase) {
     throw new Error('Supabase is not configured. Add the project URL and publishable key.')
@@ -127,6 +133,8 @@ export async function uploadProfileAvatar(
     throw new Error('The profile image could not be saved to your account.')
   }
 
+  notifyProfileAvatarUpdated()
+
   if (previousPath && previousPath !== path) {
     const { error: cleanupError } = await client.storage
       .from('profile-avatars')
@@ -154,6 +162,8 @@ export async function removeProfileAvatar(userId: string, avatarPath: string): P
 
   if (profileError) throw profileError
   if (!data) throw new Error('The profile image could not be removed from your account.')
+
+  notifyProfileAvatarUpdated()
 
   const { error: storageError } = await client.storage.from('profile-avatars').remove([avatarPath])
   if (storageError) throw storageError

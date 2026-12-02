@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type Keybo
 import { Link, useOutletContext } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/Feedback'
+import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { useAuth } from '../auth/useAuth'
 import { readAiPermissions } from './aiPermissions'
@@ -161,7 +162,8 @@ export function JobyAiPage() {
   return (
     <PageContainer className="py-0">
       <div className="relative mx-auto flex min-h-[calc(100svh-5rem)] max-w-6xl flex-col">
-        <div className="absolute right-0 top-3 z-10">
+        <div className="absolute right-0 top-3 z-10 flex items-center gap-2">
+          <ThemeToggle />
           <button
             type="button"
             className="app-mobile-menu"
@@ -210,7 +212,7 @@ export function JobyAiPage() {
           </section>
         ) : (
           <section aria-label="Joby AI conversation" className="flex min-h-0 flex-1 flex-col">
-            <div className="flex items-center justify-end pt-3">
+            <div className="flex items-center justify-start pt-3">
               <Button
                 type="button"
                 variant="ghost"
