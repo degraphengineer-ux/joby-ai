@@ -40,7 +40,7 @@ export default {
         card: '0 4px 16px rgba(0, 0, 0, 0.04)',
       },
       fontFamily: {
-        sans: ['Inter Variable', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Nunito Variable', 'Nunito', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
     },
   },

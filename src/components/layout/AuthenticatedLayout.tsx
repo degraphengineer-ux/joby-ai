@@ -10,7 +10,7 @@ import {
   SidebarLayoutFilled,
   SettingsFilled,
   SkillsFilled,
-  SparklesFilled,
+  ChatFilled,
   X,
   type IconComponent,
 } from '../ui/icons'
@@ -26,7 +26,7 @@ import { ensureProfileExists, initialProfileName } from '../../features/profile/
 
 const navigation: { to: string; label: string; icon: IconComponent }[] = [
   { to: '/dashboard', label: 'Overview', icon: DashboardFilled },
-  { to: '/ai', label: 'Joby AI', icon: SparklesFilled },
+  { to: '/ai', label: 'Joby AI', icon: ChatFilled },
   { to: '/skills', label: 'Skills', icon: SkillsFilled },
   { to: '/evidence', label: 'Evidence', icon: EvidenceFilled },
   { to: '/assessments', label: 'Assessments', icon: AssessmentsFilled },
@@ -280,50 +280,6 @@ export function AuthenticatedLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="app-sidebar__footer">
-          <div ref={accountMenuRef} className="app-sidebar__account">
-            <button
-              ref={accountButtonRef}
-              type="button"
-              className="app-sidebar__account-trigger"
-              aria-expanded={accountExpanded}
-              aria-controls="app-account-details"
-              onClick={() => setAccountExpanded((expanded) => !expanded)}
-            >
-              <span className="app-sidebar__avatar" aria-hidden="true">{accountInitial}</span>
-              <span className="app-sidebar__account-copy app-sidebar__copy">
-                <span className="app-sidebar__account-name">{accountName}</span>
-                <span className="app-sidebar__account-email">{user?.email}</span>
-              </span>
-            </button>
-            {accountExpanded && (
-              <div id="app-account-details" className="app-sidebar__account-details">
-                <div className="app-sidebar__account-info">
-                  <span className="app-sidebar__account-info-name">{accountName}</span>
-                  <span className="app-sidebar__account-info-value">{user?.email ?? 'No email available'}</span>
-                </div>
-                <NavLink
-                  to="/settings"
-                  className="app-sidebar__account-action"
-                  onClick={() => {
-                    setAccountExpanded(false)
-                    closeNavigation()
-                  }}
-                >
-                  User settings
-                </NavLink>
-                <button
-                  type="button"
-                  className="app-sidebar__account-action"
-                  onClick={handleSignOut}
-                  disabled={isSigningOut}
-                >
-                  {isSigningOut ? 'Signing out...' : 'Sign out'}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
       </aside>
       <div className="app-main">
         {location.pathname !== '/ai' && (
@@ -342,6 +298,55 @@ export function AuthenticatedLayout() {
             <div>
               <p className="text-xs text-slatebody">Workspace</p>
               <p className="text-sm font-semibold text-navy">{activePage?.label ?? 'Overview'}</p>
+            </div>
+            <div className="app-topbar__actions">
+              <NavLink to="/passport" className="app-topbar__passport">
+                <PassportFilled size={16} aria-hidden="true" />
+                <span>View Passport</span>
+              </NavLink>
+              <div ref={accountMenuRef} className="app-topbar__account">
+                <button
+                  ref={accountButtonRef}
+                  type="button"
+                  className="app-topbar__account-trigger"
+                  aria-label={`Open account menu for ${accountName}`}
+                  aria-expanded={accountExpanded}
+                  aria-controls="app-account-details"
+                  onClick={() => setAccountExpanded((expanded) => !expanded)}
+                >
+                  <span className="app-sidebar__avatar" aria-hidden="true">{accountInitial}</span>
+                  <span className="app-topbar__account-copy">
+                    <span className="app-topbar__account-name">{accountName}</span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </span>
+                </button>
+                {accountExpanded && (
+                  <div id="app-account-details" className="app-topbar__account-details">
+                    <div className="app-sidebar__account-info">
+                      <span className="app-sidebar__account-info-name">{accountName}</span>
+                      <span className="app-sidebar__account-info-value">{user?.email ?? 'No email available'}</span>
+                    </div>
+                    <NavLink
+                      to="/settings"
+                      className="app-sidebar__account-action"
+                      onClick={() => {
+                        setAccountExpanded(false)
+                        closeNavigation()
+                      }}
+                    >
+                      User settings
+                    </NavLink>
+                    <button
+                      type="button"
+                      className="app-sidebar__account-action"
+                      onClick={handleSignOut}
+                      disabled={isSigningOut}
+                    >
+                      {isSigningOut ? 'Signing out...' : 'Sign out'}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
         )}

@@ -6,6 +6,7 @@ type Notification = {
   id: number
   message: string
   tone: NotificationTone
+  key: string
 }
 
 const toneStyles: Record<NotificationTone, { icon: typeof CheckCircle2; color: string; label: string }> = {
@@ -19,17 +20,26 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const nextId = useRef(0)
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
+  const activeKeys = useRef(new Set<string>())
 
   const dismiss = useCallback((id: number) => {
     const timer = timers.current.get(id)
     if (timer) clearTimeout(timer)
     timers.current.delete(id)
-    setNotifications((current) => current.filter((notification) => notification.id !== id))
+    setNotifications((current) => {
+      const dismissed = current.find((notification) => notification.id === id)
+      if (dismissed) activeKeys.current.delete(dismissed.key)
+      return current.filter((notification) => notification.id !== id)
+    })
   }, [])
 
   const notify = useCallback((message: string, tone: NotificationTone = 'success') => {
+    const key = `${tone}:${message}`
+    if (activeKeys.current.has(key)) return
+
     const id = ++nextId.current
-    setNotifications((current) => [...current, { id, message, tone }])
+    activeKeys.current.add(key)
+    setNotifications((current) => [...current, { id, message, tone, key }])
     timers.current.set(id, setTimeout(() => dismiss(id), 5000))
   }, [dismiss])
 

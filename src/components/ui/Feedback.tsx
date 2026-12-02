@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { isValidElement, useEffect, useRef, type ReactNode } from 'react'
 import { gsap } from 'gsap'
+import { useNotification } from './NotificationContext'
 
 export function LoadingState({ label = 'Loading...' }: { label?: string }) {
   const indicatorRef = useRef<HTMLSpanElement>(null)
@@ -41,20 +42,33 @@ export function LoadingState({ label = 'Loading...' }: { label?: string }) {
   )
 }
 
+function getNotificationText(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(getNotificationText).filter(Boolean).join(' ')
+  if (isValidElement<{ children?: ReactNode }>(node)) return getNotificationText(node.props.children)
+  return ''
+}
+
 export function ErrorState({ children }: { children: ReactNode }) {
-  return (
-    <div className="rounded-xl border border-error/20 bg-error/5 p-4 text-sm leading-6 text-error" role="alert">
-      {children}
-    </div>
-  )
+  const notify = useNotification()
+  const message = getNotificationText(children)
+
+  useEffect(() => {
+    if (message) notify(message, 'error')
+  }, [message, notify])
+
+  return null
 }
 
 export function SuccessState({ children }: { children: ReactNode }) {
-  return (
-    <div className="rounded-xl border border-success/20 bg-success/5 p-4 text-sm leading-6 text-success" role="status" aria-live="polite">
-      {children}
-    </div>
-  )
+  const notify = useNotification()
+  const message = getNotificationText(children)
+
+  useEffect(() => {
+    if (message) notify(message, 'success')
+  }, [message, notify])
+
+  return null
 }
 
 export function EmptyState({
