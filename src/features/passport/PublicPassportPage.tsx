@@ -1,4 +1,4 @@
-import { AlertTriangle, ExternalLink, Printer, Send } from '../../components/ui/icons'
+import { AlertTriangle, Award, BadgeCheck, BriefcaseBusiness, ExternalLink, Globe2, Printer, Send, UserRound } from '../../components/ui/icons'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
@@ -18,7 +18,6 @@ import {
   type PublicPassport,
   type PublicPassportEvidence,
 } from './passportSchema'
-import { PassportStatusExplainer } from './PassportStatusExplainer'
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat(undefined, {
@@ -47,7 +46,15 @@ function PublicEvidenceCard({ evidence }: { evidence: PublicPassportEvidence }) 
         <EvidenceStatusBadge label="Evidence submitted" />
         {evidence.human_reviewed && <EvidenceStatusBadge label="Human reviewed" />}
         {evidence.external_credential_verified && <EvidenceStatusBadge label="External credential" />}
+        {evidence.linked_skills.filter((skill) => skill.verified).map((skill) => (
+          <Badge key={skill.name} tone="teal">Verified skill: {skill.name}</Badge>
+        ))}
       </div>
+      {evidence.linked_skills.length > 0 && (
+        <p className="mt-3 text-xs font-semibold text-slatebody">
+          Linked skills: {evidence.linked_skills.map((skill) => skill.name).join(', ')}
+        </p>
+      )}
       {evidence.description && (
         <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slatebody">{evidence.description}</p>
       )}
@@ -173,6 +180,27 @@ export function PublicPassportPage() {
     )
   }
 
+  const sharedEvidence = passport.evidence.length > 0 ? passport.evidence : passport.other_evidence
+  const projects = passport.experience.filter((item) => item.experience_type === 'project')
+  const experienceItems = passport.experience.filter((item) => item.experience_type !== 'project')
+  const hasVerifiedSkills = passport.skills.some((skill) => skill.verified)
+  const socialLinks = [
+    { label: 'LinkedIn', url: passport.contact_details.social_links.linkedin },
+    { label: 'GitHub', url: passport.contact_details.social_links.github },
+    { label: 'Instagram', url: passport.contact_details.social_links.instagram },
+    { label: 'Facebook', url: passport.contact_details.social_links.facebook },
+    { label: 'X / Twitter', url: passport.contact_details.social_links.x },
+    { label: 'YouTube', url: passport.contact_details.social_links.youtube },
+    { label: 'TikTok', url: passport.contact_details.social_links.tiktok },
+  ].filter((link): link is { label: string; url: string } => Boolean(link.url))
+  const hasPublicContactDetails = Boolean(
+    passport.contact_details.email
+      || passport.contact_details.phone
+      || passport.contact_details.website
+      || passport.contact_details.address
+      || socialLinks.length,
+  )
+
   return (
     <PageContainer className="max-w-5xl py-8 sm:py-12 print:max-w-none print:px-0 print:py-0">
       <a
@@ -194,71 +222,128 @@ export function PublicPassportPage() {
 
       <main id="public-passport-content" tabIndex={-1}>
         <Card as="section" aria-labelledby="public-passport-name" className="mb-6 p-6 shadow-card sm:p-9 print:border-0 print:p-0 print:shadow-none">
-          <p className="text-sm font-bold uppercase tracking-[0.12em] text-teal-700">Skills Passport</p>
-          <h1 id="public-passport-name" className="mt-3 break-words text-3xl font-bold tracking-tight text-navy sm:text-4xl">
-            {passport.display_name}
-          </h1>
-          {passport.headline && <p className="mt-3 text-xl text-slatebody">{passport.headline}</p>}
-          {passport.bio && <p className="mt-5 max-w-3xl whitespace-pre-line text-sm leading-7 text-slatebody">{passport.bio}</p>}
-          <p className="mt-6 border-t border-navy/10 pt-4 text-xs text-slatebody">
-            Last updated {formatDate(passport.last_updated_at)}
-          </p>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+            <span className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border border-stone bg-warm text-teal-700">
+              {passport.avatar_url
+                ? <img src={passport.avatar_url} alt="" className="h-full w-full object-cover" />
+                : <UserRound size={36} aria-hidden="true" />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold uppercase tracking-[0.12em] text-teal-700">Skills Passport</p>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <h1 id="public-passport-name" className="break-words text-3xl font-bold tracking-tight text-navy sm:text-4xl">
+                  {passport.display_name}
+                </h1>
+                {hasVerifiedSkills && (
+                  <Badge tone="teal" className="gap-1.5">
+                    <BadgeCheck size={15} aria-hidden="true" />
+                    Verified skills
+                  </Badge>
+                )}
+              </div>
+              {passport.headline && <p className="mt-3 text-xl text-slatebody">{passport.headline}</p>}
+              {passport.bio && <p className="mt-4 max-w-3xl whitespace-pre-line text-sm leading-7 text-slatebody">{passport.bio}</p>}
+              {hasPublicContactDetails && (
+                <address className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-navy/10 pt-4 text-sm not-italic">
+                  {passport.contact_details.email && <a className="font-semibold text-teal-700 hover:text-navy" href={`mailto:${passport.contact_details.email}`}>{passport.contact_details.email}</a>}
+                  {passport.contact_details.phone && <a className="font-semibold text-teal-700 hover:text-navy" href={`tel:${passport.contact_details.phone}`}>{passport.contact_details.phone}</a>}
+                  {passport.contact_details.website && (
+                    <a className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:text-navy" href={passport.contact_details.website} target="_blank" rel="noopener noreferrer">
+                      <Globe2 size={15} aria-hidden="true" />
+                      Website
+                      <ExternalLink size={13} aria-hidden="true" />
+                    </a>
+                  )}
+                  {passport.contact_details.address && <span className="text-slatebody">{passport.contact_details.address}</span>}
+                  {socialLinks.map(({ label, url }) => (
+                    <a
+                      key={label}
+                      className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:text-navy"
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {label}
+                      <ExternalLink size={13} aria-hidden="true" />
+                    </a>
+                  ))}
+                </address>
+              )}
+              <p className="mt-5 border-t border-navy/10 pt-4 text-xs text-slatebody">
+                Last updated {formatDate(passport.last_updated_at)}
+              </p>
+            </div>
+          </div>
         </Card>
 
         <section aria-labelledby="public-skills-heading" className="mb-8">
-          <h2 id="public-skills-heading" className="mb-4 text-xl font-bold text-navy">Skills and supporting evidence</h2>
+          <Card as="section" className="p-5 shadow-card sm:p-6 print:break-inside-avoid print:shadow-none">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="public-skills-heading" className="text-xl font-bold text-navy">Skills</h2>
+              {hasVerifiedSkills && (
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800">
+                  <BadgeCheck size={17} aria-hidden="true" />
+                  Verified skills included
+                </span>
+              )}
+            </div>
           {passport.skills.length ? (
-            <ul className="grid gap-4 md:grid-cols-2">
+            <ul className="mt-4 divide-y divide-navy/10 border-t border-navy/10">
               {passport.skills.map((skill, index) => (
-                <li key={`${skill.name}-${index}`}>
-                  <Card as="article" className="h-full p-5 shadow-card print:break-inside-avoid print:shadow-none">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-lg font-bold text-navy">{skill.name}</h3>
-                        {skill.category && <p className="mt-1 text-sm text-slatebody">{skill.category}</p>}
-                      </div>
-                      <Badge tone={skill.status_labels.includes('Verified') ? 'teal' : 'slate'}>{({
+                <li key={`${skill.name}-${index}`} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-navy">{skill.name}</h3>
+                    {skill.category && <p className="mt-1 text-sm text-slatebody">{skill.category}</p>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="slate">
+                      Self-reported · {({
                         beginner: 'Beginner',
                         intermediate: 'Intermediate',
                         advanced: 'Advanced',
                         expert: 'Expert',
                         unsure: 'Not sure',
-                      })[skill.proficiency]}</Badge>
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {skill.status_labels.filter((label) => label !== 'Verified').map((label) => (
-                        <EvidenceStatusBadge key={label} label={label} />
-                      ))}
-                      {skill.status_labels.includes('Verified') && <Badge tone="teal">Verified skill</Badge>}
-                    </div>
-                    {skill.evidence.length ? (
-                      <ul className="mt-4 space-y-3 border-t border-navy/10 pt-4">
-                        {skill.evidence.map((evidence, evidenceIndex) => (
-                          <li key={`${evidence.title}-${evidence.submitted_at}-${evidenceIndex}`}>
-                            <PublicEvidenceCard evidence={evidence} />
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-4 text-sm text-slatebody">No public supporting evidence has been selected for this skill.</p>
-                    )}
-                  </Card>
+                      })[skill.proficiency]}
+                    </Badge>
+                    {skill.verified && <Badge tone="teal">Verified</Badge>}
+                  </div>
                 </li>
               ))}
             </ul>
           ) : (
             <EmptyState title="No skills are listed">No skills have been shared on this passport.</EmptyState>
           )}
+          </Card>
+        </section>
+
+        <section aria-labelledby="public-evidence-heading" className="mb-8">
+          <div className="mb-4 flex items-center gap-2">
+            <h2 id="public-evidence-heading" className="text-xl font-bold text-navy">Evidence linked to skills</h2>
+          </div>
+          {sharedEvidence.length ? (
+            <ul className="grid gap-4 md:grid-cols-2">
+              {sharedEvidence.map((evidence, index) => (
+                <li key={`${evidence.title}-${evidence.submitted_at}-${index}`}>
+                  <PublicEvidenceCard evidence={evidence} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState title="No shared evidence">Shared evidence connected to skills will appear here.</EmptyState>
+          )}
         </section>
 
         {passport.credentials.length > 0 && (
           <section aria-labelledby="public-credentials-heading" className="mb-8">
-            <h2 id="public-credentials-heading" className="mb-4 text-xl font-bold text-navy">Credentials</h2>
+            <h2 id="public-credentials-heading" className="mb-4 flex items-center gap-2 text-xl font-bold text-navy">
+              <Award size={21} aria-hidden="true" /> Certificates and credentials
+            </h2>
             <ul className="grid gap-4 md:grid-cols-2">{passport.credentials.map((credential, index) => (
               <li key={`${credential.title}-${credential.issuer_name}-${index}`}>
                 <Card as="article" className="h-full p-5 shadow-card print:break-inside-avoid">
                   <h3 className="font-bold text-navy">{credential.title}</h3>
                   <p className="mt-1 text-sm text-slatebody">{credential.issuer_name} · {credential.credential_type.replace(/_/g, ' ')}</p>
+                  {credential.description && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slatebody">{credential.description}</p>}
                   <p className="mt-2 text-xs capitalize text-slatebody">{credential.status.replace(/_/g, ' ')}{credential.issued_at ? ` · Issued ${formatDate(credential.issued_at)}` : ''}{credential.expires_at ? ` · Expires ${formatDate(credential.expires_at)}` : ''}</p>
                 </Card>
               </li>
@@ -266,14 +351,16 @@ export function PublicPassportPage() {
           </section>
         )}
 
-        {passport.experience.length > 0 && (
-          <section aria-labelledby="public-experience-heading" className="mb-8">
-            <h2 id="public-experience-heading" className="mb-4 text-xl font-bold text-navy">Experience</h2>
-            <ul className="space-y-3">{passport.experience.map((item, index) => (
+        {projects.length > 0 && (
+          <section aria-labelledby="public-projects-heading" className="mb-8">
+            <h2 id="public-projects-heading" className="mb-4 flex items-center gap-2 text-xl font-bold text-navy">
+              <BriefcaseBusiness size={21} aria-hidden="true" /> Projects
+            </h2>
+            <ul className="space-y-3">{projects.map((item, index) => (
               <li key={`${item.title}-${item.started_at}-${index}`}>
                 <Card as="article" className="p-5 shadow-card print:break-inside-avoid">
                   <h3 className="font-bold text-navy">{item.title}{item.organization ? ` · ${item.organization}` : ''}</h3>
-                  <p className="mt-1 text-sm capitalize text-slatebody">{item.experience_type}{item.started_at ? ` · ${item.started_at}` : ''}{item.is_current ? ' · Current' : item.ended_at ? ` – ${item.ended_at}` : ''}</p>
+                  <p className="mt-1 text-sm text-slatebody">{item.started_at ?? ''}{item.is_current ? ' · Current' : item.ended_at ? ` – ${item.ended_at}` : ''}{item.location ? ` · ${item.location}` : ''}</p>
                   {item.description && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slatebody">{item.description}</p>}
                 </Card>
               </li>
@@ -281,15 +368,20 @@ export function PublicPassportPage() {
           </section>
         )}
 
-        {passport.other_evidence.length > 0 && (
-          <section aria-labelledby="public-other-evidence-heading" className="mb-8">
-            <h2 id="public-other-evidence-heading" className="mb-4 text-xl font-bold text-navy">Additional shared evidence</h2>
-            <ul className="grid gap-4 md:grid-cols-2">
-              {passport.other_evidence.map((evidence, index) => (
-                <li key={`${evidence.title}-${evidence.submitted_at}-${index}`}>
-                  <PublicEvidenceCard evidence={evidence} />
-                </li>
-              ))}
+        {experienceItems.length > 0 && (
+          <section aria-labelledby="public-experience-heading" className="mb-8">
+            <h2 id="public-experience-heading" className="mb-4 flex items-center gap-2 text-xl font-bold text-navy">
+              <BriefcaseBusiness size={21} aria-hidden="true" /> Work and volunteering
+            </h2>
+            <ul className="space-y-3">{experienceItems.map((item, index) => (
+              <li key={`${item.title}-${item.started_at}-${index}`}>
+                <Card as="article" className="p-5 shadow-card print:break-inside-avoid">
+                  <h3 className="font-bold text-navy">{item.title}{item.organization ? ` · ${item.organization}` : ''}</h3>
+                  <p className="mt-1 text-sm capitalize text-slatebody">{item.experience_type}{item.started_at ? ` · ${item.started_at}` : ''}{item.is_current ? ' · Current' : item.ended_at ? ` – ${item.ended_at}` : ''}{item.location ? ` · ${item.location}` : ''}</p>
+                  {item.description && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slatebody">{item.description}</p>}
+                </Card>
+              </li>
+            ))}
             </ul>
           </section>
         )}
@@ -335,10 +427,6 @@ export function PublicPassportPage() {
             <EmptyState title="No completed assessments shared">Completed results will appear here when available.</EmptyState>
           )}
         </section>
-
-        <div className="mb-8">
-          <PassportStatusExplainer />
-        </div>
 
         <Card as="section" aria-labelledby="passport-correction-heading" className="p-5 shadow-card sm:p-6 print:hidden">
           <div className="flex items-start gap-3">

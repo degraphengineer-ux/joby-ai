@@ -1,5 +1,5 @@
-import { Check, ChevronLeft, ChevronRight, LoaderCircle, Plus, X } from '../../components/ui/icons'
-import { useEffect, useState, type FormEvent } from 'react'
+import { Check, ChevronLeft, ChevronRight, LoaderCircle, Plus, UserRound, X } from '../../components/ui/icons'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { ZodError } from 'zod'
 import { Button } from '../../components/ui/Button'
@@ -11,8 +11,22 @@ import { PageHeading } from '../../components/layout/PageHeading'
 import { displayDatabaseError } from '../../lib/displayErrors'
 import { useAuth } from '../auth/useAuth'
 import { listSkills, createSkill } from '../skills/skillsService'
-import { profileSchema, emptyProfile, type ProfileInput } from './profileSchema'
-import { getProfile, saveProfile } from './profileService'
+import {
+  emptyProfile,
+  parseSocialLinks,
+  profileSchema,
+  type ProfileFieldErrors,
+  type ProfileInput,
+  type SocialLinkKey,
+} from './profileSchema'
+import {
+  ensureProfileExists,
+  getProfile,
+  getProfileAvatarUrl,
+  removeProfileAvatar,
+  saveProfile,
+  uploadProfileAvatar,
+} from './profileService'
 import { ProfileFields } from './ProfileFields'
 
 const steps = [
@@ -21,12 +35,16 @@ const steps = [
   { title: 'Areas of interest', description: 'Add a few skills to get your profile started, or skip this step.' },
 ]
 
-function profileFieldErrors(error: ZodError<ProfileInput>) {
-  const errors: Partial<Record<keyof ProfileInput, string>> = {}
+function profileFieldErrors(error: ZodError<ProfileInput>): ProfileFieldErrors {
+  const errors: ProfileFieldErrors = {}
   for (const issue of error.issues) {
     const field = issue.path[0]
-    if (typeof field === 'string' && field in emptyProfile()) {
-      errors[field as keyof ProfileInput] ??= issue.message
+    const socialField = issue.path[1]
+    if (field === 'social_links' && typeof socialField === 'string' && socialField in emptyProfile().social_links) {
+      errors.social_links ??= {}
+      errors.social_links[socialField as SocialLinkKey] ??= issue.message
+    } else if (typeof field === 'string' && field !== 'social_links' && field in emptyProfile()) {
+      errors[field as Exclude<keyof ProfileInput, 'social_links'>] ??= issue.message
     }
   }
   return errors
@@ -42,25 +60,42 @@ export function OnboardingPage() {
   const [step, setStep] = useState(0)
   const [interests, setInterests] = useState<string[]>([])
   const [interestInput, setInterestInput] = useState('')
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ProfileInput, string>>>({})
+  const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({})
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [avatarPath, setAvatarPath] = useState<string | null>(null)
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const [avatarError, setAvatarError] = useState<string | null>(null)
+  const [avatarNotice, setAvatarNotice] = useState<string | null>(null)
+  const [isSavingAvatar, setIsSavingAvatar] = useState(false)
 
   useEffect(() => {
     if (!user) return
     let active = true
     Promise.all([getProfile(user.id), listSkills(user.id)])
-      .then(([profile, skills]) => {
+      .then(async ([profile, skills]) => {
         if (!active) return
+        const signedAvatarUrl = await getProfileAvatarUrl(profile?.avatar_path ?? null)
+        if (!active) return
+        setAvatarPath(profile?.avatar_path ?? null)
+        setAvatarUrl(signedAvatarUrl)
         if (profile) {
           setDraft({
+            ...emptyProfile(profile.display_name ?? ''),
             display_name: profile.display_name ?? '',
             headline: profile.headline ?? '',
             bio: profile.bio ?? '',
             location: profile.location ?? '',
             target_role: profile.target_role ?? '',
+            contact_email: profile.contact_email ?? '',
+            phone: profile.phone ?? '',
+            website: profile.website ?? '',
+            address: profile.address ?? '',
+            social_links: parseSocialLinks(profile.social_links),
+            share_contact_details: profile.share_contact_details ?? false,
+            share_avatar: profile.share_avatar ?? false,
             years_experience: profile.years_experience ?? null,
           })
         }
@@ -83,13 +118,24 @@ export function OnboardingPage() {
     setLoadError(null)
     try {
       const [profile, skills] = await Promise.all([getProfile(user.id), listSkills(user.id)])
+      const signedAvatarUrl = await getProfileAvatarUrl(profile?.avatar_path ?? null)
+      setAvatarPath(profile?.avatar_path ?? null)
+      setAvatarUrl(signedAvatarUrl)
       if (profile) {
         setDraft({
+          ...emptyProfile(profile.display_name ?? ''),
           display_name: profile.display_name ?? '',
           headline: profile.headline ?? '',
           bio: profile.bio ?? '',
           location: profile.location ?? '',
           target_role: profile.target_role ?? '',
+          contact_email: profile.contact_email ?? '',
+          phone: profile.phone ?? '',
+          website: profile.website ?? '',
+          address: profile.address ?? '',
+          social_links: parseSocialLinks(profile.social_links),
+          share_contact_details: profile.share_contact_details ?? false,
+          share_avatar: profile.share_avatar ?? false,
           years_experience: profile.years_experience ?? null,
         })
       }
@@ -98,6 +144,45 @@ export function OnboardingPage() {
       setLoadError(displayDatabaseError(cause))
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const handleAvatarUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !user) return
+
+    setAvatarError(null)
+    setAvatarNotice(null)
+    setIsSavingAvatar(true)
+    try {
+      await ensureProfileExists(user.id, draft.display_name || 'Candidate')
+      const result = await uploadProfileAvatar(user.id, file, avatarPath)
+      setAvatarPath(result.path)
+      setAvatarUrl(await getProfileAvatarUrl(result.path))
+      if (result.cleanupWarning) setAvatarNotice(result.cleanupWarning)
+      else notify('Your profile photo has been saved.')
+    } catch (cause) {
+      setAvatarError(displayDatabaseError(cause))
+    } finally {
+      setIsSavingAvatar(false)
+    }
+  }
+
+  const handleAvatarRemove = async () => {
+    if (!user || !avatarPath) return
+    setAvatarError(null)
+    setAvatarNotice(null)
+    setIsSavingAvatar(true)
+    try {
+      await removeProfileAvatar(user.id, avatarPath)
+      setAvatarPath(null)
+      setAvatarUrl(null)
+      notify('Your profile photo has been removed.')
+    } catch (cause) {
+      setAvatarError(displayDatabaseError(cause))
+    } finally {
+      setIsSavingAvatar(false)
     }
   }
 
@@ -230,6 +315,34 @@ export function OnboardingPage() {
           <div className="mt-6">
             {step === 0 ? (
               <div className="max-w-xl space-y-5">
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border border-stone bg-warm text-teal-700">
+                    {avatarUrl
+                      ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+                      : <UserRound size={32} aria-hidden="true" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <label htmlFor="onboarding-avatar-upload" className="block text-sm font-semibold text-navy">
+                      Profile photo <span className="font-normal text-slatebody">(optional)</span>
+                    </label>
+                    <input
+                      id="onboarding-avatar-upload"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(event) => void handleAvatarUpload(event)}
+                      disabled={isSavingAvatar}
+                      className="mt-2 block w-full text-sm text-slatebody file:mr-3 file:rounded-md file:border-0 file:bg-warm file:px-3 file:py-2 file:font-semibold file:text-navy"
+                    />
+                    <p className="mt-1 text-xs text-slatebody">PNG, JPEG or WebP up to 5 MB. It stays private unless you opt in to share it.</p>
+                    {avatarPath && (
+                      <Button type="button" className="mt-2" variant="secondary" onClick={() => void handleAvatarRemove()} disabled={isSavingAvatar}>
+                        {isSavingAvatar ? 'Updating...' : 'Remove photo'}
+                      </Button>
+                    )}
+                    {avatarError && <p className="mt-2 text-sm text-error" role="alert">{avatarError}</p>}
+                    {avatarNotice && <p className="mt-2 text-sm text-warning" role="status">{avatarNotice}</p>}
+                  </div>
+                </div>
                 <div>
                   <label htmlFor="display_name" className="block text-sm font-semibold text-navy">
                     Display name

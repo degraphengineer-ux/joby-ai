@@ -20,7 +20,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../ui/Button'
-import { ErrorState } from '../ui/Feedback'
+import { ErrorState, LoadingIndicator } from '../ui/Feedback'
 import { JobyLogo } from '../ui/JobyLogo'
 import { PageContainer } from './PageContainer'
 import { useAuth } from '../../features/auth/useAuth'
@@ -158,7 +158,7 @@ export function AuthenticatedLayout() {
   if (isProfileLoading) {
     return (
       <div className="grid min-h-screen place-items-center bg-warm" role="status">
-        <p className="text-sm font-semibold text-slatebody">Preparing your private profile...</p>
+        <LoadingIndicator label="Preparing your private profile..." />
       </div>
     )
   }

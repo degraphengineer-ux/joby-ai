@@ -62,7 +62,8 @@ export type CredentialIssuerRequest = z.infer<typeof credentialIssuerRequestSche
 
 const publicWebUrlSchema = z.string().url().refine((value) => {
   try {
-    return ['http:', 'https:'].includes(new URL(value).protocol)
+    const url = new URL(value)
+    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password
   } catch {
     return false
   }
@@ -76,12 +77,17 @@ export const publicPassportEvidenceSchema = z.object({
   submitted_at: z.string(),
   human_reviewed: z.boolean(),
   external_credential_verified: z.boolean(),
+  linked_skills: z.array(z.object({
+    name: z.string().min(1).max(80),
+    verified: z.boolean(),
+  }).strict()).default([]),
 }).strict()
 
 export const publicPassportSkillSchema = z.object({
   name: z.string().min(1).max(80),
   category: z.string().nullable(),
   proficiency: z.enum(['beginner', 'intermediate', 'advanced', 'expert', 'unsure']),
+  verified: z.boolean().default(false),
   status_labels: z.array(z.enum([
     'Self-reported',
     'Verified',
@@ -129,14 +135,55 @@ export const publicPassportSchema = z.object({
   display_name: z.string().min(1).max(80),
   headline: z.string().nullable(),
   bio: z.string().nullable(),
+  contact_details: z.object({
+    email: z.string().email().nullable(),
+    phone: z.string().max(40).nullable(),
+    website: publicWebUrlSchema.nullable(),
+    address: z.string().max(200).nullable(),
+    social_links: z.object({
+      linkedin: publicWebUrlSchema.nullable(),
+      github: publicWebUrlSchema.nullable(),
+      instagram: publicWebUrlSchema.nullable(),
+      facebook: publicWebUrlSchema.nullable(),
+      x: publicWebUrlSchema.nullable(),
+      youtube: publicWebUrlSchema.nullable(),
+      tiktok: publicWebUrlSchema.nullable(),
+    }).strict().default({
+      linkedin: null,
+      github: null,
+      instagram: null,
+      facebook: null,
+      x: null,
+      youtube: null,
+      tiktok: null,
+    }),
+  }).strict().default({
+    email: null,
+    phone: null,
+    website: null,
+    address: null,
+    social_links: {
+      linkedin: null,
+      github: null,
+      instagram: null,
+      facebook: null,
+      x: null,
+      youtube: null,
+      tiktok: null,
+    },
+  }),
+  avatar_path: z.string().max(300).nullable().default(null),
+  avatar_url: publicWebUrlSchema.nullable().default(null),
   last_updated_at: z.string(),
   skills: z.array(publicPassportSkillSchema),
+  evidence: z.array(publicPassportEvidenceSchema).default([]),
   other_evidence: z.array(publicPassportEvidenceSchema),
   assessments: z.array(publicPassportAssessmentSchema),
   credentials: z.array(z.object({
     title: z.string().min(1).max(160),
     credential_type: z.enum(credentialTypes),
     issuer_name: z.string().min(1).max(160),
+    description: z.string().max(2000).nullable().default(null),
     issued_at: z.string().nullable(),
     expires_at: z.string().nullable(),
     status: z.enum(['self_reported', 'pending_verification', 'verified', 'expired', 'revoked']),
@@ -147,6 +194,7 @@ export const publicPassportSchema = z.object({
     title: z.string().min(1).max(160),
     organization: z.string().nullable(),
     description: z.string().nullable(),
+    location: z.string().max(120).nullable().default(null),
     started_at: z.string().nullable(),
     ended_at: z.string().nullable(),
     is_current: z.boolean(),

@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, KeyRound, LoaderCircle, LogOut, ShieldCheck, UserRound } from '../../components/ui/icons'
+import { Eye, EyeOff, KeyRound, LoaderCircle, LogOut, ShieldCheck, Trash2, UserRound } from '../../components/ui/icons'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
@@ -19,6 +19,7 @@ import { setPassportSharing } from '../passport/passportService'
 import { readAiPermissions, saveAiPermissions, type AiPermissions } from '../ai/aiPermissions'
 
 const passwordSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password.'),
   password: z.string().min(8, 'Use at least 8 characters.'),
   confirmation: z.string(),
 }).refine((value) => value.password === value.confirmation, {
@@ -27,7 +28,48 @@ const passwordSchema = z.object({
 })
 
 type PasswordDraft = z.infer<typeof passwordSchema>
-const emptyPassword = (): PasswordDraft => ({ password: '', confirmation: '' })
+const emptyPassword = (): PasswordDraft => ({ currentPassword: '', password: '', confirmation: '' })
+
+const deleteAccountSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password.'),
+  confirmation: z.string(),
+}).superRefine((value, context) => {
+  if (value.confirmation !== 'DELETE') {
+    context.addIssue({
+      code: 'custom',
+      path: ['confirmation'],
+      message: 'Type DELETE to confirm account deletion.',
+    })
+  }
+})
+
+type DeleteAccountDraft = z.infer<typeof deleteAccountSchema>
+const emptyDeleteAccount = (): DeleteAccountDraft => ({ currentPassword: '', confirmation: '' })
+
+function SettingsCardHeading({ id, title, icon }: { id: string; title: string; icon: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-teal/10 text-teal">
+        {icon}
+      </span>
+      <h2 id={id} className="text-lg font-bold text-navy">{title}</h2>
+    </div>
+  )
+}
+
+async function accountDeletionErrorMessage(error: unknown): Promise<string> {
+  if (typeof error === 'object' && error !== null && 'context' in error && error.context instanceof Response) {
+    try {
+      const payload: unknown = await error.context.clone().json()
+      if (typeof payload === 'object' && payload !== null && 'error' in payload && typeof payload.error === 'string') {
+        return payload.error
+      }
+    } catch {
+      return displayDatabaseError(error)
+    }
+  }
+  return displayDatabaseError(error)
+}
 
 export function SettingsPage() {
   const { user, signOut } = useAuth()
@@ -38,6 +80,11 @@ export function SettingsPage() {
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [isSavingPassword, setIsSavingPassword] = useState(false)
   const [isEditingPassword, setIsEditingPassword] = useState(false)
+  const [deleteAccountDraft, setDeleteAccountDraft] = useState<DeleteAccountDraft>(emptyDeleteAccount())
+  const [deleteAccountErrors, setDeleteAccountErrors] = useState<Partial<Record<keyof DeleteAccountDraft, string>>>({})
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null)
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false)
+  const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [isPublic, setIsPublic] = useState<boolean | null>(null)
   const [isLoadingPrivacy, setIsLoadingPrivacy] = useState(true)
@@ -135,7 +182,7 @@ export function SettingsPage() {
     if (!result.success) {
       for (const issue of result.error.issues) {
         const key = issue.path[0]
-        if (key === 'password' || key === 'confirmation') {
+        if (key === 'currentPassword' || key === 'password' || key === 'confirmation') {
           setPasswordErrors((current) => ({ ...current, [key]: current[key] ?? issue.message }))
         }
       }
@@ -145,8 +192,20 @@ export function SettingsPage() {
       setPasswordError('Account settings are unavailable because Supabase is not configured.')
       return
     }
+    if (!user?.email) {
+      setPasswordError('A sign-in email is required to confirm your current password.')
+      return
+    }
     setIsSavingPassword(true)
     try {
+      const { error: currentPasswordError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: result.data.currentPassword,
+      })
+      if (currentPasswordError) {
+        setPasswordError('Your current password is incorrect.')
+        return
+      }
       const { error } = await supabase.auth.updateUser({ password: result.data.password })
       if (error) throw error
       setPasswordDraft(emptyPassword())
@@ -156,6 +215,53 @@ export function SettingsPage() {
       setPasswordError(displayDatabaseError(cause))
     } finally {
       setIsSavingPassword(false)
+    }
+  }
+
+  const handleAccountDeletion = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setDeleteAccountError(null)
+    setDeleteAccountErrors({})
+    const parsed = deleteAccountSchema.safeParse(deleteAccountDraft)
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0]
+        if (key === 'currentPassword' || key === 'confirmation') {
+          setDeleteAccountErrors((current) => ({ ...current, [key]: current[key] ?? issue.message }))
+        }
+      }
+      return
+    }
+    if (!supabase || !user?.email) {
+      setDeleteAccountError('Account deletion is unavailable because your sign-in details could not be verified.')
+      return
+    }
+
+    setIsDeletingAccount(true)
+    try {
+      const { data: reauthenticated, error: reauthenticationError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: parsed.data.currentPassword,
+      })
+      if (reauthenticationError || reauthenticated.user?.id !== user.id) {
+        setDeleteAccountError('Your current password is incorrect.')
+        return
+      }
+
+      const { error } = await supabase.functions.invoke('delete-account', { body: {} })
+      if (error) throw error
+
+      notify('Your account and associated account data have been deleted.')
+      const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' })
+      if (signOutError) {
+        setDeleteAccountError('Your account was deleted, but this browser could not clear its saved session. Close this tab and sign in again.')
+        return
+      }
+      navigate('/login', { replace: true })
+    } catch (cause) {
+      setDeleteAccountError(await accountDeletionErrorMessage(cause))
+    } finally {
+      setIsDeletingAccount(false)
     }
   }
 
@@ -181,36 +287,37 @@ export function SettingsPage() {
 
       <div className="space-y-6">
         <Card as="section" aria-labelledby="profile-settings-heading" className="p-5 sm:p-7">
-          <div className="flex items-start gap-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-teal/10 text-teal">
-              <UserRound size={20} aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 id="profile-settings-heading" className="text-lg font-bold text-navy">Profile details</h2>
-              <p className="mt-1 text-sm leading-6 text-slatebody">
-                Your email is used to sign in. Profile details below remain private unless you choose to share them.
-              </p>
-              <p className="mt-4 break-all text-sm font-medium text-navy">{user?.email ?? 'No email address available'}</p>
-              <div className="mt-6 border-t border-navy/10 pt-5">
-                <ProfileDetails />
-              </div>
-            </div>
+          <SettingsCardHeading id="profile-settings-heading" title="Profile details" icon={<UserRound size={20} aria-hidden="true" />} />
+          <p className="mt-3 text-sm leading-6 text-slatebody">
+            Your email is used to sign in. Profile details below remain private unless you choose to share them.
+          </p>
+          <p className="mt-4 break-all text-sm font-medium text-navy">{user?.email ?? 'No email address available'}</p>
+          <div className="mt-6 border-t border-navy/10 pt-5">
+            <ProfileDetails />
           </div>
         </Card>
 
         <Card as="section" aria-labelledby="password-settings-heading" className="p-5 sm:p-7">
-          <div className="flex items-start gap-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-teal/10 text-teal">
-              <KeyRound size={20} aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 id="password-settings-heading" className="text-lg font-bold text-navy">Password and account</h2>
-              <p className="mt-1 text-sm leading-6 text-slatebody">
-                Choose a new password for your account. Use at least 8 characters.
-              </p>
-              {passwordError && <div className="mt-4"><ErrorState>{passwordError}</ErrorState></div>}
+          <SettingsCardHeading id="password-settings-heading" title="Password and account" icon={<KeyRound size={20} aria-hidden="true" />} />
+          <p className="mt-3 text-sm leading-6 text-slatebody">
+            Confirm your current password before choosing a new one. Use at least 8 characters.
+          </p>
+          {passwordError && <div className="mt-4"><ErrorState>{passwordError}</ErrorState></div>}
               {isEditingPassword ? (
                 <form className="mt-5 max-w-xl space-y-4" onSubmit={handlePasswordSubmit} noValidate>
+                  <div>
+                    <Input
+                      label="Current password"
+                      name="current-password"
+                      type="password"
+                      autoComplete="current-password"
+                      value={passwordDraft.currentPassword}
+                      onChange={(event) => setPasswordDraft((current) => ({ ...current, currentPassword: event.target.value }))}
+                      aria-invalid={Boolean(passwordErrors.currentPassword)}
+                      aria-describedby={passwordErrors.currentPassword ? 'settings-current-password-error' : undefined}
+                    />
+                    {passwordErrors.currentPassword && <p id="settings-current-password-error" className="mt-1 text-sm text-error">{passwordErrors.currentPassword}</p>}
+                  </div>
                   <div>
                     <Input
                       label="New password"
@@ -270,18 +377,12 @@ export function SettingsPage() {
                   Change password
                 </Button>
               )}
-            </div>
-          </div>
         </Card>
 
         <Card as="section" aria-labelledby="privacy-settings-heading" className="p-5 sm:p-7">
-          <div className="flex items-start gap-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-teal/10 text-teal">
-              <ShieldCheck size={20} aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 id="privacy-settings-heading" className="text-lg font-bold text-navy">Privacy and permissions</h2>
-              <p className="mt-1 text-sm leading-6 text-slatebody">
+          <SettingsCardHeading id="privacy-settings-heading" title="Privacy and permissions" icon={<ShieldCheck size={20} aria-hidden="true" />} />
+          <div className="mt-3">
+              <p className="text-sm leading-6 text-slatebody">
                 Choose what Joby AI may use. These optional permissions can be changed at any time.
               </p>
               <div className="mt-4 divide-y divide-navy/10 rounded-lg border border-navy/10">
@@ -347,20 +448,80 @@ export function SettingsPage() {
                   Public access is currently off.
                 </p>
               )}
-            </div>
           </div>
         </Card>
 
         <Card as="section" aria-labelledby="deletion-heading" className="p-5 sm:p-7">
-          <h2 id="deletion-heading" className="text-lg font-bold text-navy">Account deletion</h2>
-          <p className="mt-2 text-sm leading-6 text-slatebody">
-            Account deletion is handled manually; there is no in-app deletion request yet. Contact the team operating this Joby AI instance through its established support channel and request deletion of your account and associated profile, skills, evidence files and assessment records. Include only your sign-in email—never send your password or identity documents. The operator must process the request through the configured Supabase project and applicable data-retention requirements.
+          <SettingsCardHeading id="deletion-heading" title="Delete account" icon={<Trash2 size={20} aria-hidden="true" />} />
+          <p className="mt-3 text-sm leading-6 text-slatebody">
+            Permanently delete your account, profile, skills, evidence files, and assessment records. This cannot be undone.
           </p>
+          {deleteAccountError && <div className="mt-4"><ErrorState>{deleteAccountError}</ErrorState></div>}
+          {isConfirmingDeletion ? (
+            <form className="mt-5 max-w-xl space-y-4" onSubmit={handleAccountDeletion} noValidate>
+              <div>
+                <Input
+                  label="Current password"
+                  name="delete-current-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={deleteAccountDraft.currentPassword}
+                  onChange={(event) => setDeleteAccountDraft((current) => ({ ...current, currentPassword: event.target.value }))}
+                  aria-invalid={Boolean(deleteAccountErrors.currentPassword)}
+                  aria-describedby={deleteAccountErrors.currentPassword ? 'delete-current-password-error' : undefined}
+                />
+                {deleteAccountErrors.currentPassword && <p id="delete-current-password-error" className="mt-1 text-sm text-error">{deleteAccountErrors.currentPassword}</p>}
+              </div>
+              <div>
+                <Input
+                  label="Type DELETE to confirm"
+                  name="delete-account-confirmation"
+                  autoComplete="off"
+                  value={deleteAccountDraft.confirmation}
+                  onChange={(event) => setDeleteAccountDraft((current) => ({ ...current, confirmation: event.target.value }))}
+                  aria-invalid={Boolean(deleteAccountErrors.confirmation)}
+                  aria-describedby={deleteAccountErrors.confirmation ? 'delete-confirmation-error' : undefined}
+                />
+                {deleteAccountErrors.confirmation && <p id="delete-confirmation-error" className="mt-1 text-sm text-error">{deleteAccountErrors.confirmation}</p>}
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={isDeletingAccount}
+                  onClick={() => {
+                    setDeleteAccountDraft(emptyDeleteAccount())
+                    setDeleteAccountErrors({})
+                    setDeleteAccountError(null)
+                    setIsConfirmingDeletion(false)
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" variant="secondary" className="border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50" disabled={isDeletingAccount}>
+                  {isDeletingAccount && <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />}
+                  {isDeletingAccount ? 'Deleting account...' : 'Permanently delete account'}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <Button
+              className="mt-5 border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50"
+              variant="secondary"
+              onClick={() => {
+                setDeleteAccountError(null)
+                setIsConfirmingDeletion(true)
+              }}
+            >
+              <Trash2 size={17} aria-hidden="true" />
+              Delete account
+            </Button>
+          )}
         </Card>
 
         <Card as="section" aria-labelledby="signout-heading" className="p-5 sm:p-7">
-          <h2 id="signout-heading" className="text-lg font-bold text-navy">Sign out</h2>
-          <p className="mt-2 text-sm leading-6 text-slatebody">End this session on this device.</p>
+          <SettingsCardHeading id="signout-heading" title="Sign out" icon={<LogOut size={20} aria-hidden="true" />} />
+          <p className="mt-3 text-sm leading-6 text-slatebody">End this session on this device.</p>
           {signOutError && <div className="mt-4"><ErrorState>{signOutError}</ErrorState></div>}
           <Button className="mt-4" variant="secondary" onClick={handleSignOut} disabled={isSigningOut}>
             {isSigningOut ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <LogOut size={17} aria-hidden="true" />}

@@ -4,6 +4,29 @@
 
 Joby AI helps people turn practical experience into a clear, evidence-led Skills Passport. Candidates can organize skills and work samples, complete structured assessments, and share selected parts of their profile with control over what is visible.
 
+## Product preview
+
+<p align="center">
+  <img src="./public/images/workspace-overview-landscape.png" alt="Joby AI workspace overview on desktop" width="100%" />
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Skills workspace</th>
+      <th>Practical assessments</th>
+      <th>Recent activity</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><img src="./public/images/skills-mobile.jpeg" alt="Joby AI skills page on mobile" width="220" /></td>
+      <td><img src="./public/images/assessment-creator-mobile.jpeg" alt="Joby AI assessment creator on mobile" width="220" /></td>
+      <td><img src="./public/images/recent-activity-mobile.jpeg" alt="Joby AI workspace activity on mobile" width="220" /></td>
+    </tr>
+  </tbody>
+</table>
+
 | | |
 |---|---|
 | **Live project** | [jobyassist.vercel.app](https://jobyassist.vercel.app) |
@@ -78,7 +101,7 @@ Joby AI is a working MVP. The following distinctions are important when evaluati
 
 ## Technology
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, React Router, Inter
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, React Router, Nunito
 - **Backend and data:** Supabase Auth, PostgreSQL, Row Level Security, private Storage, Edge Functions
 - **AI:** Gemini through server-side Supabase functions
 - **Validation and testing:** Zod, Vitest, ESLint, TypeScript

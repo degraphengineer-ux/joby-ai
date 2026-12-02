@@ -1,42 +1,20 @@
-import { isValidElement, useEffect, useRef, type ReactNode } from 'react'
-import { gsap } from 'gsap'
+import { isValidElement, useEffect, type ReactNode } from 'react'
 import { useNotification } from './NotificationContext'
+import { LoaderCircle } from './icons'
 
 export function LoadingState({ label = 'Loading...' }: { label?: string }) {
-  const indicatorRef = useRef<HTMLSpanElement>(null)
-
-  useEffect(() => {
-    const indicator = indicatorRef.current
-    if (!indicator) return
-
-    const media = gsap.matchMedia()
-    media.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.to(indicator.children, {
-        y: -4,
-        scale: 1.15,
-        opacity: 1,
-        duration: 0.35,
-        ease: 'sine.inOut',
-        stagger: {
-          each: 0.12,
-          yoyo: true,
-          repeat: 1,
-        },
-        repeat: -1,
-        repeatDelay: 0.12,
-      })
-    })
-
-    return () => media.revert()
-  }, [])
-
   return (
     <div className="flex items-center gap-3 rounded-xl border border-navy/10 bg-white p-6 text-sm text-slatebody" role="status">
-      <span ref={indicatorRef} className="inline-flex shrink-0 items-center gap-1" aria-hidden="true">
-        <span className="h-2 w-2 rounded-full bg-coral opacity-60" />
-        <span className="h-2 w-2 rounded-full bg-coral opacity-60" />
-        <span className="h-2 w-2 rounded-full bg-coral opacity-60" />
-      </span>
+      <LoaderCircle size={20} className="shrink-0 animate-spin text-coral" aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  )
+}
+
+export function LoadingIndicator({ label }: { label: string }) {
+  return (
+    <div className="flex items-center gap-3 text-sm font-semibold text-slatebody" role="status">
+      <LoaderCircle size={20} className="animate-spin text-coral" aria-hidden="true" />
       <span>{label}</span>
     </div>
   )

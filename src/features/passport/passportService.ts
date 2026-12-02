@@ -497,30 +497,38 @@ export async function setPassportEvidenceVisibility(
 export async function getPublicPassport(slug: string): Promise<PublicPassport | null> {
   if (!/^[A-Za-z0-9_-]{12,64}$/.test(slug)) return null
 
+  let data: unknown
   if (/^[A-Fa-f0-9]{64}$/.test(slug)) {
-    const { data: shareData, error: shareError } = await getClient().rpc('get_passport_share', {
+    const { data: shareData, error: shareError } = await getClient().rpc('get_passport_share_v2', {
       p_token: slug,
     })
     if (shareError) throw shareError
-    if (shareData !== null) {
-      const parsedShare = publicPassportSchema.safeParse(shareData)
-      if (!parsedShare.success) throw new Error('The shared passport data could not be safely displayed.')
-      return parsedShare.data
-    }
+    if (shareData !== null) data = shareData
   }
 
-  const { data, error } = await getClient().rpc('get_public_passport_v2', {
-    p_slug: slug,
-  })
-
-  if (error) throw error
-  if (data === null) return null
+  if (data === undefined) {
+    const { data: publicData, error } = await getClient().rpc('get_public_passport_v3', {
+      p_slug: slug,
+    })
+    if (error) throw error
+    if (publicData === null) return null
+    data = publicData
+  }
 
   const parsed = publicPassportSchema.safeParse(data)
   if (!parsed.success) {
     throw new Error('The public passport data could not be safely displayed.')
   }
-  return parsed.data
+
+  const avatarPath = parsed.data.avatar_path
+  if (!avatarPath) return parsed.data
+
+  const { data: avatar, error: avatarError } = await getClient().storage
+    .from('profile-avatars')
+    .createSignedUrl(avatarPath, 60 * 60)
+  if (avatarError) throw avatarError
+
+  return { ...parsed.data, avatar_url: avatar.signedUrl }
 }
 
 export async function submitPassportCorrectionRequest(

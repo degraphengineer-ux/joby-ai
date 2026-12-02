@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase'
 import type { User } from '@supabase/supabase-js'
-import type { Profile, ProfileInput } from './profileSchema'
+import { parseSocialLinks, type Profile, type ProfileInput } from './profileSchema'
 
 function getClient() {
   if (!supabase) {
@@ -48,7 +48,8 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     .maybeSingle()
 
   if (error) throw error
-  return data as Profile | null
+  if (!data) return null
+  return { ...data, social_links: parseSocialLinks(data.social_links) } as Profile
 }
 
 export async function saveProfile(userId: string, input: ProfileInput): Promise<Profile> {
@@ -62,6 +63,10 @@ export async function saveProfile(userId: string, input: ProfileInput): Promise<
         bio: input.bio || null,
         location: input.location || null,
         target_role: input.target_role || null,
+        contact_email: input.contact_email || null,
+        phone: input.phone || null,
+        website: input.website || null,
+        address: input.address || null,
       },
       { onConflict: 'id' },
     )
@@ -69,5 +74,87 @@ export async function saveProfile(userId: string, input: ProfileInput): Promise<
     .single()
 
   if (error) throw error
-  return data as Profile
+  return { ...data, social_links: parseSocialLinks(data.social_links) } as Profile
+}
+
+const avatarContentTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const maxAvatarSize = 5 * 1024 * 1024
+
+export async function getProfileAvatarUrl(avatarPath: string | null): Promise<string | null> {
+  if (!avatarPath) return null
+  const { data, error } = await getClient().storage
+    .from('profile-avatars')
+    .createSignedUrl(avatarPath, 60 * 60)
+  if (error) throw error
+  return data.signedUrl
+}
+
+export async function uploadProfileAvatar(
+  userId: string,
+  file: File,
+  previousPath: string | null,
+): Promise<{ path: string; cleanupWarning: string | null }> {
+  if (!avatarContentTypes.has(file.type)) {
+    throw new Error('Choose a PNG, JPEG, or WebP profile image.')
+  }
+  if (file.size === 0 || file.size > maxAvatarSize) {
+    throw new Error('Choose an image smaller than 5 MB.')
+  }
+
+  const client = getClient()
+  const path = `${userId}/${crypto.randomUUID()}`
+  const { error: uploadError } = await client.storage
+    .from('profile-avatars')
+    .upload(path, file, { cacheControl: '3600', contentType: file.type, upsert: false })
+
+  if (uploadError) throw uploadError
+
+  const { data, error: profileError } = await client
+    .from('profiles')
+    .update({ avatar_path: path })
+    .eq('id', userId)
+    .select('id')
+    .maybeSingle()
+
+  if (profileError || !data) {
+    const { error: cleanupError } = await client.storage.from('profile-avatars').remove([path])
+    if (profileError) {
+      if (cleanupError) {
+        throw new Error(`The profile image could not be saved, and its temporary upload could not be removed: ${cleanupError.message}`)
+      }
+      throw profileError
+    }
+    throw new Error('The profile image could not be saved to your account.')
+  }
+
+  if (previousPath && previousPath !== path) {
+    const { error: cleanupError } = await client.storage
+      .from('profile-avatars')
+      .remove([previousPath])
+    if (cleanupError) {
+      return {
+        path,
+        cleanupWarning: 'Your new profile image was saved, but the previous image could not be removed.',
+      }
+    }
+  }
+
+  return { path, cleanupWarning: null }
+}
+
+export async function removeProfileAvatar(userId: string, avatarPath: string): Promise<void> {
+  const client = getClient()
+  const { data, error: profileError } = await client
+    .from('profiles')
+    .update({ avatar_path: null })
+    .eq('id', userId)
+    .eq('avatar_path', avatarPath)
+    .select('id')
+    .maybeSingle()
+
+  if (profileError) throw profileError
+  if (!data) throw new Error('The profile image could not be removed from your account.')
+
+  const { error: storageError } = await client.storage.from('profile-avatars').remove([avatarPath])
+  if (storageError) throw storageError
 }
