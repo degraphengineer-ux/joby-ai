@@ -547,7 +547,8 @@ Deno.serve(async (request: Request) => {
   let claimed: boolean
   try {
     claimed = await claimAttempt(serviceClient, ownedAttempt)
-  } catch {
+  } catch (error) {
+    console.error('Assessment attempt claim failed.', error)
     return respond(503, { error: 'The assessment attempt could not be claimed for processing. Please retry.' })
   }
 
