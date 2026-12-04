@@ -2,7 +2,6 @@ import { Menu, X } from '../ui/icons'
 import { useEffect, useState } from 'react'
 import { ButtonLink } from '../ui/Button'
 import { JobyLogo } from '../ui/JobyLogo'
-import { ThemeToggle } from '../ui/ThemeToggle'
 import { PageContainer } from './PageContainer'
 
 export function SiteHeader() {
@@ -41,11 +40,9 @@ export function SiteHeader() {
           <ButtonLink href="/signup" variant="primary">Get started</ButtonLink>
         </nav>
 
-        <ThemeToggle />
-
         <button
           type="button"
-          className="grid h-11 w-11 place-items-center rounded-lg text-navy hover:bg-navy/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal lg:hidden"
+          className="grid h-11 w-11 place-items-center rounded-lg text-[rgb(var(--ink))] hover:bg-navy/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-navigation"
           aria-label={open ? 'Close navigation' : 'Open navigation'}

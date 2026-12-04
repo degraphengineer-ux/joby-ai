@@ -1,14 +1,10 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { JobyLogo } from '../../components/ui/JobyLogo'
-import { ThemeToggle } from '../../components/ui/ThemeToggle'
 
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <div className="auth-theme-toggle">
-        <ThemeToggle />
-      </div>
       <a
         href="#main-content"
         className="sr-only fixed left-4 top-4 z-[60] rounded-lg bg-white px-4 py-3 font-semibold text-navy shadow-soft focus:not-sr-only focus:outline focus:outline-2 focus:outline-teal"

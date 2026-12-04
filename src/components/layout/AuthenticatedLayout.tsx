@@ -22,7 +22,6 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../ui/Button'
 import { ErrorState, LoadingIndicator } from '../ui/Feedback'
 import { JobyLogo } from '../ui/JobyLogo'
-import { ThemeToggle } from '../ui/ThemeToggle'
 import { PageContainer } from './PageContainer'
 import { useAuth } from '../../features/auth/useAuth'
 import { displayDatabaseError } from '../../lib/displayErrors'
@@ -346,7 +345,6 @@ export function AuthenticatedLayout() {
               </ol>
             </nav>
             <div className="app-topbar__actions">
-              <ThemeToggle />
               <NavLink to="/passport" className="app-topbar__passport" aria-label="View your Skills Passport">
                 <PassportFilled size={16} aria-hidden="true" />
                 <span>View Passport</span>
@@ -367,7 +365,7 @@ export function AuthenticatedLayout() {
                         <img
                           src={accountAvatarUrl}
                           alt=""
-                          className="h-full w-full rounded-full object-cover"
+                          className="h-full w-full aspect-square rounded-full object-cover"
                           onError={() => {
                             setAccountAvatarUrl(null)
                             setAccountAvatarError('The saved profile photo could not be displayed.')

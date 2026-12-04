@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, KeyRound, LoaderCircle, LogOut, ShieldCheck, Trash2, UserRound } from '../../components/ui/icons'
+import { Eye, EyeOff, KeyRound, LoaderCircle, LogOut, ShieldCheck, Sun, Trash2, UserRound } from '../../components/ui/icons'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
@@ -9,6 +9,8 @@ import { useNotification } from '../../components/ui/NotificationContext'
 import { Input } from '../../components/ui/Input'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeading } from '../../components/layout/PageHeading'
+import { SelectField } from '../../components/ui/SelectField'
+import { useTheme } from '../../components/ui/ThemeContext'
 import { VisibilityToggle } from '../../components/ui/VisibilityToggle'
 import { displayDatabaseError } from '../../lib/displayErrors'
 import { supabase } from '../../lib/supabase'
@@ -73,6 +75,7 @@ async function accountDeletionErrorMessage(error: unknown): Promise<string> {
 
 export function SettingsPage() {
   const { user, signOut } = useAuth()
+  const { theme, setTheme } = useTheme()
   const notify = useNotification()
   const navigate = useNavigate()
   const [passwordDraft, setPasswordDraft] = useState<PasswordDraft>(emptyPassword())
@@ -282,10 +285,34 @@ export function SettingsPage() {
     <PageContainer className="max-w-4xl py-8 sm:py-12">
       <PageHeading
         title="Settings"
-        description="Manage your account, password, and privacy permissions."
+        description="Manage your appearance, account, password, and privacy permissions."
       />
 
       <div className="space-y-6">
+        <Card as="section" aria-labelledby="appearance-settings-heading" className="p-5 sm:p-7">
+          <SettingsCardHeading id="appearance-settings-heading" title="Appearance" icon={<Sun size={20} aria-hidden="true" />} />
+          <p className="mt-3 text-sm leading-6 text-slatebody">
+            Choose a theme for Joby AI. Auto follows your device appearance; new preferences default to light.
+          </p>
+          <div className="mt-5 max-w-sm">
+            <SelectField
+              label="Theme"
+              name="theme"
+              value={theme}
+              onChange={(event) => {
+                const nextTheme = event.target.value
+                if (nextTheme === 'light' || nextTheme === 'dark' || nextTheme === 'auto') {
+                  setTheme(nextTheme)
+                }
+              }}
+            >
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="auto">Auto (device setting)</option>
+            </SelectField>
+          </div>
+        </Card>
+
         <Card as="section" aria-labelledby="profile-settings-heading" className="p-5 sm:p-7">
           <SettingsCardHeading id="profile-settings-heading" title="Profile details" icon={<UserRound size={20} aria-hidden="true" />} />
           <p className="mt-3 text-sm leading-6 text-slatebody">

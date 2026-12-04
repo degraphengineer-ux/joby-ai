@@ -1,10 +1,11 @@
 import { createContext, useContext } from 'react'
 
-export type Theme = 'light' | 'dark'
+export type Theme = 'light' | 'dark' | 'auto'
 
 export type ThemeContextValue = {
   theme: Theme
-  toggleTheme: () => void
+  resolvedTheme: Exclude<Theme, 'auto'>
+  setTheme: (theme: Theme) => void
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null)
